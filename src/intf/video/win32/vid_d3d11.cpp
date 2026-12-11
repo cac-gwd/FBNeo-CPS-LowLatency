@@ -3941,7 +3941,9 @@ static int d3d11GetSettings(InterfaceInfo* pInfo)
 	}
 
 	if (nSwapChainFlags & FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) {
-		IntInfoAddStringModule(pInfo, _T("Variable refresh rate (tearing) presents enabled"));
+		lstrcpyn(szString, bVidVRR ? _T("Variable refresh rate (tearing) presents enabled") :
+			_T("Windowed VSync-off tearing permitted"), MAX_PATH);
+		IntInfoAddStringModule(pInfo, szString);
 	} else if (bVidVRR) {
 		IntInfoAddStringModule(pInfo, _T("Variable refresh rate requested, but not supported"));
 	}
