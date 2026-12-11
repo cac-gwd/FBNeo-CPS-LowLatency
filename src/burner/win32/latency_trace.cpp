@@ -102,7 +102,8 @@ bool Stop()
 	bool ok = false;
 	if (stream) {
 		fprintf(stream, "frame,emu_frame,event,qpc,a,b,c,game\n");
-		fprintf(stream, "0,0,metadata,0,2,%lld,%u,%s\n", frequency, lost, gameName);
+		// Frame rows retain relative ticks. The metadata carries the origin for ETW correlation.
+		fprintf(stream, "0,0,metadata,%lld,2,%lld,%u,%s\n", origin, frequency, lost, gameName);
 		for (unsigned i = 0; i < count; ++i) {
 			const Row& row = rows[i];
 			fprintf(stream, "%u,%u,%s,%lld,%d,%d,%d,\n", row.frame.id, row.frame.emu,

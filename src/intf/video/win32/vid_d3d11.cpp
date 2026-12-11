@@ -2831,7 +2831,10 @@ static int d3d11CreateSwapChain()
 	nSwapChainWidth = (rect.right > 0) ? rect.right : 1;
 	nSwapChainHeight = (rect.bottom > 0) ? rect.bottom : 1;
 
-	bool bTearing = bVidVRR && d3d11TearingSupported(pFactory);
+	wchar_t tearingOverride[2];
+	const bool bTryWindowedTearing = !nVidFullscreen && !bVidVSync &&
+		GetEnvironmentVariableW(L"FBNEO_D3D11_ALLOW_TEARING", tearingOverride, 2) == 1 && tearingOverride[0] == L'1';
+	const bool bTearing = (bVidVRR || bTryWindowedTearing) && d3d11TearingSupported(pFactory);
 	nSwapChainFlags = 0;
 
 	// Prefer the flip model (Win10: FLIP_DISCARD, Win8: FLIP_SEQUENTIAL), fall back to the blt model (Win7)
@@ -2853,7 +2856,14 @@ static int d3d11CreateSwapChain()
 		scd.SwapEffect = SwapEffects[i];
 		scd.Flags = (bFlip && bTearing) ? FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
 
-		if (SUCCEEDED(pFactory->CreateSwapChain(pDevice, &scd, &pSwapChain))) {
+		HRESULT hr = pFactory->CreateSwapChain(pDevice, &scd, &pSwapChain);
+		// Preserve the preferred flip effect if the experimental flag is rejected.
+		if (FAILED(hr) && scd.Flags && bTryWindowedTearing && !bVidVRR) {
+			pSwapChain = NULL;
+			scd.Flags = 0;
+			hr = pFactory->CreateSwapChain(pDevice, &scd, &pSwapChain);
+		}
+		if (SUCCEEDED(hr)) {
 			nSwapEffect = SwapEffects[i];
 			nSwapChainFlags = scd.Flags;
 			nSwapBufferCount = scd.BufferCount;
@@ -3884,8 +3894,8 @@ static int d3d11Paint(int bValidate)
 	}
 
 	UINT nSyncInterval = (bVidVSync && !EmulatorAppIsFast()) ? 1 : 0;
-	// VRR: present immediately, the display follows our own frame pacing
-	UINT nPresentFlags = (nSyncInterval == 0 && (nSwapChainFlags & FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING)) ? FBNEO_DXGI_PRESENT_ALLOW_TEARING : 0;
+	const bool bAllowTearing = bVidVRR || (!nVidFullscreen && !bVidVSync);
+	UINT nPresentFlags = (nSyncInterval == 0 && bAllowTearing && (nSwapChainFlags & FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING)) ? FBNEO_DXGI_PRESENT_ALLOW_TEARING : 0;
 	LatencyTrace::Mark(LatencyTrace::Event::DxgiConfig, nSwapEffect, nSwapBufferCount, nSwapChainFlags);
 	HRESULT hr = LatencyTrace::Present(LatencyTrace::Output::Dxgi, nSyncInterval, nPresentFlags,
 		[&]() { return pSwapChain->Present(nSyncInterval, nPresentFlags); });
