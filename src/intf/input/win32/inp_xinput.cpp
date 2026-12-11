@@ -220,7 +220,11 @@ static int xiReadPad(int i)
 		return 1;
 	}
 
-	if (pXInputGetState(i, &pad->buf.state) != ERROR_SUCCESS) {
+	using namespace LatencyTrace;
+	Mark(Event::DevicePollStart, static_cast<int>(Device::XInput), i);
+	const DWORD result = pXInputGetState(i, &pad->buf.state);
+	const Tick acquired = EndDevicePoll(Device::XInput, i, result);
+	if (result != ERROR_SUCCESS) {
 		memset(&pad->buf, 0, sizeof(pad->buf));
 		pad->rumbleStrong = pad->rumbleWeak = 0;	// a reconnected pad starts with its motors off
 		pad->connected = false;
@@ -228,8 +232,8 @@ static int xiReadPad(int i)
 		return 1;
 	}
 
-	if (LatencyTrace::Recording()) {
-		LatencyTrace::Pad(LatencyTrace::Device::XInput, i, pad->buf.state.Gamepad.wButtons);
+	if (acquired) {
+		Pad(Device::XInput, i, pad->buf.state.Gamepad.wButtons, acquired);
 	}
 	pad->connected = true;
 	pad->readStatus = 1;

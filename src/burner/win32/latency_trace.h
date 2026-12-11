@@ -11,10 +11,11 @@ enum class Event {
 	UploadStart, UploadEnd, GpuDrawStart, GpuDrawEnd,
 	PaintStart, PaintEnd, PresentStart, PresentEnd,
 	PaceWait, DwmWait, AudioWait, AudioBuffer,
-	DxgiConfig, BackendWait, ProbeConfig, ImageProbe
+	DxgiConfig, BackendWait, ProbeConfig, ImageProbe,
+	PaceEnd, InputMapStart, InputMapEnd, DevicePollStart, DevicePollEnd
 };
 enum class Output { Dxgi = 1, D3d9, DirectDrawFlip, DirectDrawBlt };
-enum class Device { XInput = 1, DirectInput };
+enum class Device { XInput = 1, DirectInput, DirectInputKeyboard };
 enum class FrameOutcome { Ready, Skipped, VideoFailed, Unpresented };
 struct Stamp { unsigned id, emu; };
 
@@ -26,6 +27,7 @@ bool Stop();
 bool SelfTest();
 Tick Clock();
 void Add(Event event, int a = 0, int b = 0, int c = 0);
+void MarkAt(Tick tick, Event event, int a = 0, int b = 0, int c = 0);
 void BeginFrame(unsigned emu, const char* game);
 void EndFrame(FrameOutcome outcome, bool paintAttempted = false);
 void BeginPaint();
@@ -37,12 +39,19 @@ bool FirstRead(unsigned slot);
 void Probe(const unsigned char* pixels, int pitch, int bpp, int width, int height);
 void AudioState(int backend, int used, int capacity);
 void AudioWaited(Tick start);
-void Waited(Event event, Tick start);
+void Waited(Event event, Tick start, Tick end = 0);
 
 inline bool Recording() { return current.id != 0; }
 inline void Mark(Event event, int a = 0, int b = 0, int c = 0)
 {
 	if (Recording()) Add(event, a, b, c);
+}
+
+inline Tick EndDevicePoll(Device device, unsigned slot, int status)
+{
+	const Tick end = Recording() ? Clock() : 0;
+	if (end) MarkAt(end, Event::DevicePollEnd, static_cast<int>(device), slot, status);
+	return end;
 }
 
 class Span {

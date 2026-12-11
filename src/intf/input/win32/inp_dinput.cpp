@@ -376,6 +376,9 @@ static BOOL CALLBACK mouseEnumCallback(LPCDIDEVICEINSTANCE, LPVOID);
 		}
 
 		// Read keyboard, reacquiring if neccesary
+		using namespace LatencyTrace;
+		const unsigned slot = keyboard - keyboardProperties;
+		Mark(Event::DevicePollStart, static_cast<int>(Device::DirectInputKeyboard), slot);
 		HRESULT ret = DI_OK;
 		for (int j = 0; j < 2; j++) {
 			ret = keyboard->lpdid->GetDeviceState(sizeof(keyboard->state), (void*)keyboard->state);
@@ -384,6 +387,7 @@ static BOOL CALLBACK mouseEnumCallback(LPCDIDEVICEINSTANCE, LPVOID);
 			}
 			keyboard->lpdid->Acquire();		// If DIERR_INPUTLOST, reacquire and try again
 		}
+		EndDevicePoll(Device::DirectInputKeyboard, slot, ret);
 		if (FAILED(ret)) {					// Failed to read the keyboard
 			return 1;
 		}
@@ -410,6 +414,9 @@ static BOOL CALLBACK mouseEnumCallback(LPCDIDEVICEINSTANCE, LPVOID);
 		gamepad->readStatus = 2;			// Mark gamepad as trying to read
 
 		// Poll + read gamepad, reacquiring if neccesary
+		using namespace LatencyTrace;
+		const unsigned slot = gamepad - gamepadProperties;
+		Mark(Event::DevicePollStart, static_cast<int>(Device::DirectInput), slot);
 		HRESULT ret = DI_OK;
 		for (int j = 0; j < 2; j++) {
 			gamepad->lpdid->Poll();
@@ -420,18 +427,17 @@ static BOOL CALLBACK mouseEnumCallback(LPCDIDEVICEINSTANCE, LPVOID);
 			}
 			gamepad->lpdid->Acquire();		// If DIERR_INPUTLOST, reacquire and try again
 		}
+		const Tick acquired = EndDevicePoll(Device::DirectInput, slot, ret);
 		if (FAILED(ret)) {
 			return 1;
 		}
 
-		if (LatencyTrace::Recording()) {
-			const auto acquired = LatencyTrace::Clock();
+		if (acquired) {
 			unsigned buttons = 0;
 			for (unsigned i = 0; i < 32; i++) {
 				buttons |= unsigned(gamepad->dijs.rgbButtons[i] >> 7) << i;
 			}
-			LatencyTrace::Pad(LatencyTrace::Device::DirectInput,
-				static_cast<unsigned>(gamepad - gamepadProperties), buttons, acquired);
+			Pad(Device::DirectInput, slot, buttons, acquired);
 		}
 		// This gamepad had been successfully Read this frame
 		gamepad->readStatus = 1;

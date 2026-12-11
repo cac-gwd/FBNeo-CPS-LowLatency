@@ -22,9 +22,10 @@ const char* const Names[] = {
 	"upload_start", "upload_end", "gpu_draw_start", "gpu_draw_end",
 	"paint_start", "paint_end", "present_start", "present_end",
 	"pace_wait", "dwm_wait", "audio_wait", "audio_buffer",
-	"dxgi_config", "backend_wait", "probe_config", "image_probe"
+	"dxgi_config", "backend_wait", "probe_config", "image_probe",
+	"pace_end", "input_map_start", "input_map_end", "device_poll_start", "device_poll_end"
 };
-static_assert(sizeof(Names) / sizeof(Names[0]) == static_cast<unsigned>(Event::ImageProbe) + 1,
+static_assert(sizeof(Names) / sizeof(Names[0]) == static_cast<unsigned>(Event::DevicePollEnd) + 1,
 	"Update CSV event names along with Event");
 
 Row* rows;
@@ -123,6 +124,11 @@ Tick Clock() { return enabled ? Now() : 0; }
 
 void Add(Event event, int a, int b, int c) { Record(Now(), event, a, b, c); }
 
+void MarkAt(Tick tick, Event event, int a, int b, int c)
+{
+	if (tick && Recording()) Record(tick, event, a, b, c);
+}
+
 void BeginFrame(unsigned emu, const char* game)
 {
 	if (gameName[0] && strcmp(gameName, game)) return;
@@ -180,7 +186,7 @@ void Pad(Device device, unsigned slot, unsigned buttons, Tick acquired)
 	const unsigned kind = static_cast<unsigned>(device);
 	const Tick time = acquired ? acquired : Now();
 	Record(time, Event::DeviceSample, kind, slot, buttons);
-	if (slot >= 64) return;
+	if (kind > static_cast<unsigned>(Device::DirectInput) || slot >= 64) return;
 	auto& state = pads[kind - 1][slot];
 	if (state.seen && state.buttons != buttons) {
 		Record(time, Event::DeviceChange, kind, slot, state.buttons ^ buttons);
@@ -237,10 +243,10 @@ void AudioWaited(Tick start)
 	}
 }
 
-void Waited(Event event, Tick start)
+void Waited(Event event, Tick start, Tick end)
 {
 	if (start && Recording()) {
-		const Tick end = Now();
+		if (!end) end = Now();
 		const Tick duration = end - start;
 		Record(end, event, static_cast<int>(duration & 0xffffffff),
 			static_cast<int>(duration >> 32), 1);
@@ -257,8 +263,13 @@ bool SelfTest()
 	Ports(0);
 	EndFrame(FrameOutcome::Skipped);
 	BeginFrame(101, "trace_selftest");
+	MarkAt(Clock(), Event::PaceEnd);
 	Mark(Event::InputStart);
-	Pad(Device::XInput, 0, 1);
+	Mark(Event::InputMapStart);
+	Mark(Event::DevicePollStart, static_cast<int>(Device::XInput), 0);
+	const Tick acquired = EndDevicePoll(Device::XInput, 0, 0);
+	Pad(Device::XInput, 0, 1, acquired);
+	Mark(Event::InputMapEnd);
 	Mark(Event::InputEnd);
 	Mark(Event::EmulationStart);
 	Ports(1);

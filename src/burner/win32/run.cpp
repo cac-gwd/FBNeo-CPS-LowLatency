@@ -161,7 +161,9 @@ static void CheckSystemMacros() // These are the Pause / FFWD macros added to th
 static int GetInput(bool bCopy)
 {
 	static unsigned int i = 0;
+	LatencyTrace::Mark(LatencyTrace::Event::InputMapStart);
 	InputMake(bCopy); 						// get input
+	LatencyTrace::Mark(LatencyTrace::Event::InputMapEnd);
 
 	CheckSystemMacros();
 
@@ -527,7 +529,8 @@ static bool RunPresentSameFrame()
 {
 	static const bool requested = [] {
 		wchar_t value[2] = {};
-		return GetEnvironmentVariableW(L"FBNEO_D3D11_SAME_RUN_PRESENT", value, 2) == 1 && value[0] == L'1';
+		const DWORD length = GetEnvironmentVariableW(L"FBNEO_D3D11_SAME_RUN_PRESENT", value, 2);
+		return !length || (length == 1 && value[0] == L'1');
 	}();
 	return requested && nVidSelect == 5 && !nVidFullscreen && !bVidVSync && !bVidDWMSync && !bVidVRR &&
 		!bRunAhead && !bAppDoFast && !kNetGame && !nReplayStatus &&
@@ -560,15 +563,17 @@ int RunFrame(int bDraw, int bPause)
 	static int bPrevPause = 0;
 	static int bPrevDraw = 0;
 	static bool previousSameFrame = false;
+	Tick paceEnd = 0;
 
 	if (bShowFPS) DisplayFPSCheckState();
 
 	if (bPrevDraw && !bPause) {
 		if (enabled) BeginPaint();
-		const Tick paceStart = Recording() && RunPaceActive() ? Clock() : 0;
+		const Tick paceStart = enabled && RunPaceActive() ? Clock() : 0;
 		// Keep the pacing wait at the original boundary before the next input poll.
 		RunPacePresent();
-		Waited(Event::PaceWait, paceStart);
+		paceEnd = paceStart ? Clock() : 0;
+		Waited(Event::PaceWait, paceStart, paceEnd);
 		if (!previousSameFrame) RunPaintFrame();
 		if (enabled) EndPaint();
 	}
@@ -601,6 +606,7 @@ int RunFrame(int bDraw, int bPause)
 		if (enabled && !bRunAhead && !bAppDoFast && !kNetGame && !nReplayStatus &&
 			(BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_CAPCOM_CPS2) {
 			BeginFrame(nCurrentFrame, BurnDrvGetTextA(DRV_NAME));
+			MarkAt(paceEnd, Event::PaceEnd);
 			const int videoFlags = (bVidVSync ? 1 : 0) | (bVidDWMSync ? 2 : 0) |
 				(bVidVRR ? 4 : 0) | (bVidTripleBuffer ? 8 : 0) |
 				(bVidDX9WinFullscreen ? 16 : 0) | (bForce60Hz ? 32 : 0) | (sameFrame ? 64 : 0);
