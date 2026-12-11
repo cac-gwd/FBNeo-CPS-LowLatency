@@ -23,9 +23,10 @@ const char* const Names[] = {
 	"paint_start", "paint_end", "present_start", "present_end",
 	"pace_wait", "dwm_wait", "audio_wait", "audio_buffer",
 	"dxgi_config", "backend_wait", "probe_config", "image_probe",
-	"pace_end", "input_map_start", "input_map_end", "device_poll_start", "device_poll_end"
+	"pace_end", "input_map_start", "input_map_end", "device_poll_start", "device_poll_end",
+	"d3d11_output", "d3d11_surface"
 };
-static_assert(sizeof(Names) / sizeof(Names[0]) == static_cast<unsigned>(Event::DevicePollEnd) + 1,
+static_assert(sizeof(Names) / sizeof(Names[0]) == static_cast<unsigned>(Event::D3d11Surface) + 1,
 	"Update CSV event names along with Event");
 
 Row* rows;

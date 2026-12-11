@@ -527,12 +527,16 @@ static void RunPacePresent()
 
 static bool RunPresentSameFrame()
 {
-	static const bool requested = [] {
+	enum class PresentOrder { Legacy, SameFrameWindowed, SameFrameWithBorderless };
+	static const PresentOrder requested = [] {
 		wchar_t value[2] = {};
 		const DWORD length = GetEnvironmentVariableW(L"FBNEO_D3D11_SAME_RUN_PRESENT", value, 2);
-		return !length || (length == 1 && value[0] == L'1');
+		if (!length) return PresentOrder::SameFrameWindowed;
+		return length == 1 && value[0] == L'1' ? PresentOrder::SameFrameWithBorderless : PresentOrder::Legacy;
 	}();
-	return requested && nVidSelect == 5 && !nVidFullscreen && !bVidVSync && !bVidDWMSync && !bVidVRR &&
+	const bool eligibleWindow = !nVidFullscreen ||
+		(requested == PresentOrder::SameFrameWithBorderless && bVidDX9WinFullscreen);
+	return requested != PresentOrder::Legacy && nVidSelect == 5 && eligibleWindow && !bVidVSync && !bVidDWMSync && !bVidVRR &&
 		!bRunAhead && !bAppDoFast && !kNetGame && !nReplayStatus &&
 		(BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_CAPCOM_CPS2;
 }

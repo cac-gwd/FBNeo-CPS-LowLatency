@@ -12,7 +12,8 @@ enum class Event {
 	PaintStart, PaintEnd, PresentStart, PresentEnd,
 	PaceWait, DwmWait, AudioWait, AudioBuffer,
 	DxgiConfig, BackendWait, ProbeConfig, ImageProbe,
-	PaceEnd, InputMapStart, InputMapEnd, DevicePollStart, DevicePollEnd
+	PaceEnd, InputMapStart, InputMapEnd, DevicePollStart, DevicePollEnd,
+	D3d11Output, D3d11Surface
 };
 enum class Output { Dxgi = 1, D3d9, DirectDrawFlip, DirectDrawBlt };
 enum class Device { XInput = 1, DirectInput, DirectInputKeyboard };

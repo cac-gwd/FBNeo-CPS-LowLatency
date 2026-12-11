@@ -172,6 +172,7 @@ static bool bWarpDevice = false;
 static DXGI_SWAP_EFFECT nSwapEffect = DXGI_SWAP_EFFECT_DISCARD;
 static UINT nSwapChainFlags = 0;
 static UINT nSwapBufferCount = 0;
+static bool bOutputTracePending = false;
 static UINT nSwapChainWidth = 0, nSwapChainHeight = 0;
 static UINT nDeviceGeneration = 0;					// bumped every time a device is created (OSD textures follow it)
 static bool bDeviceLost = false;
@@ -2782,6 +2783,7 @@ static int d3d11ResizeSwapChain(UINT nWidth, UINT nHeight)
 
 	nSwapChainWidth = nWidth;
 	nSwapChainHeight = nHeight;
+	bOutputTracePending = true;
 
 	return d3d11CreateRenderTarget();
 }
@@ -2891,7 +2893,39 @@ static int d3d11CreateSwapChain()
 		return 1;
 	}
 
+	bOutputTracePending = true;
 	return d3d11CreateRenderTarget();
+}
+
+static void d3d11TraceOutput()
+{
+	int display = 0;
+	DWORD refresh = 0;
+	bool coversMonitor = false;
+	MONITORINFOEX monitor = {};
+	monitor.cbSize = sizeof(monitor);
+	const HMONITOR handle = MonitorFromWindow(hD3D11View, MONITOR_DEFAULTTONULL);
+	if (handle && GetMonitorInfo(handle, &monitor)) {
+		if (_tcslen(monitor.szDevice) > 4) _stscanf(monitor.szDevice + 4, _T("DISPLAY%d"), &display);
+		DEVMODE mode = {};
+		mode.dmSize = sizeof(mode);
+		if (EnumDisplaySettings(monitor.szDevice, ENUM_CURRENT_SETTINGS, &mode)) refresh = mode.dmDisplayFrequency;
+		RECT view;
+		coversMonitor = GetWindowRect(hD3D11View, &view) && EqualRect(&view, &monitor.rcMonitor);
+	}
+
+	UINT latency = 0;
+	IDXGIDevice1* dxgiDevice = NULL;
+	if (SUCCEEDED(pDevice->QueryInterface(FBNEO_IID_IDXGIDevice1, (void**)&dxgiDevice))) {
+		if (FAILED(dxgiDevice->GetMaximumFrameLatency(&latency))) latency = 0;
+		dxgiDevice->Release();
+	}
+	BOOL exclusive = FALSE;
+	const bool fullscreenKnown = SUCCEEDED(pSwapChain->GetFullscreenState(&exclusive, NULL));
+	const int flags = (coversMonitor ? 1 : 0) | (exclusive ? 2 : 0) | (fullscreenKnown ? 4 : 0);
+	LatencyTrace::Mark(LatencyTrace::Event::D3d11Output, display, refresh, latency);
+	LatencyTrace::Mark(LatencyTrace::Event::D3d11Surface, nSwapChainWidth, nSwapChainHeight, flags);
+	bOutputTracePending = false;
 }
 
 static int d3d11CreateDevice()
@@ -3892,6 +3926,8 @@ static int d3d11Paint(int bValidate)
 		bInPaint = false;
 		return 1;
 	}
+
+	if (bOutputTracePending && LatencyTrace::Recording()) d3d11TraceOutput();
 
 	UINT nSyncInterval = (bVidVSync && !EmulatorAppIsFast()) ? 1 : 0;
 	const bool bAllowTearing = bVidVRR || (!nVidFullscreen && !bVidVSync);
