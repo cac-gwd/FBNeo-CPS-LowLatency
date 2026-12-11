@@ -1,6 +1,7 @@
 // DirectDraw blitter
 
 #include "burner.h"
+#include "latency_trace.h"
 
 #if !defined BUILD_X64_EXE
  #include "vid_directx_support.h" 
@@ -1109,7 +1110,7 @@ static int vidPaint(int bValidate)
 		}
 		VidSDisplayOSD(DtoBack, &Dest, 0);
 
-		DtoPrim->Flip(NULL, DDFLIP_WAIT);
+		LatencyTrace::Present(LatencyTrace::Output::DirectDrawFlip, -1, 0, [&]() { return DtoPrim->Flip(NULL, DDFLIP_WAIT); });
 	} else {																					// Normal
 		RECT rect = { 0, 0, nGameWidth, nGameHeight };
 		int nFlags = 0;
@@ -1125,8 +1126,8 @@ static int vidPaint(int bValidate)
 		// Display OSD text message
 		VidSDisplayOSD(pddsDtos, &rect, nFlags);
 
-		if (FAILED(DtoPrim->Blt(&Dest, pddsDtos, &Src, DDBLT_ASYNC | dwBltFlags, DtoBltFx))) {
-			if (FAILED(DtoPrim->Blt(&Dest, pddsDtos, &Src, DDBLT_WAIT | dwBltFlags, DtoBltFx))) {
+		if (FAILED(LatencyTrace::Present(LatencyTrace::Output::DirectDrawBlt, -1, 0, [&]() { return DtoPrim->Blt(&Dest, pddsDtos, &Src, DDBLT_ASYNC | dwBltFlags, DtoBltFx); }))) {
+			if (FAILED(LatencyTrace::Present(LatencyTrace::Output::DirectDrawBlt, -1, 0, [&]() { return DtoPrim->Blt(&Dest, pddsDtos, &Src, DDBLT_WAIT | dwBltFlags, DtoBltFx); }))) {
 				return 1;
 			}
 		}

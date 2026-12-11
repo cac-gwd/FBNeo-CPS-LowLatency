@@ -1,5 +1,6 @@
 // DirectX9 Enhanced video output
 #include "burner.h"
+#include "latency_trace.h"
 #include "vid_softfx.h"
 #include "vid_effect.h"
 
@@ -1601,6 +1602,7 @@ static void ClearD3D9SurfaceEntirety()
 // Copy BlitFXsMem to pddsBlitFX
 static int dx9MemToSurf()
 {
+	LatencyTrace::Span trace(LatencyTrace::Event::GpuDrawStart, LatencyTrace::Event::GpuDrawEnd);
 	if (pVidImage == NULL) return 1; // prevent crash w/ sfiii2 screen resizer
 
 	GetClientRect(hVidWnd, &Dest);
@@ -1940,7 +1942,8 @@ static int dx9Paint(int bValidate)
 //	VidSDisplayOSD(pddsBlitFX[nUseSys], &rect, 0);
 
 	if (nVidFullscreen) {
-		pD3DDevice->Present(NULL, NULL, NULL, NULL);
+		LatencyTrace::Present(LatencyTrace::Output::D3d9, -1, 0,
+			[&]() { return pD3DDevice->Present(NULL, NULL, NULL, NULL); });
 	} else {
 		RECT src = { 0, 0, Dest.right - Dest.left, Dest.bottom - Dest.top };
 
@@ -1965,7 +1968,8 @@ static int dx9Paint(int bValidate)
 		}
 		*/
 
-		pD3DDevice->Present(&src, &dst, NULL, NULL);
+		LatencyTrace::Present(LatencyTrace::Output::D3d9, -1, 0,
+			[&]() { return pD3DDevice->Present(&src, &dst, NULL, NULL); });
 
 		// Validate the rectangle we just drew
 		if (bValidate & 1) {
@@ -2708,6 +2712,7 @@ static void VidSCpyImg16(unsigned char* dst, unsigned int dstPitch, unsigned cha
 // Copy BlitFXsMem to pddsBlitFX
 static int dx9AltRender()  // MemToSurf
 {
+	LatencyTrace::Span trace(LatencyTrace::Event::GpuDrawStart, LatencyTrace::Event::GpuDrawEnd);
 	if (pVidImage == NULL) return 1;
 
 	GetClientRect(hVidWnd, &Dest);
@@ -2958,14 +2963,16 @@ static int dx9AltPaint(int bValidate)
 	}
 
 	if (nVidFullscreen) {
-		pD3DDevice->Present(NULL, NULL, NULL, NULL);
+		LatencyTrace::Present(LatencyTrace::Output::D3d9, -1, 0,
+			[&]() { return pD3DDevice->Present(NULL, NULL, NULL, NULL); });
 	} else {
 		RECT src = { 0, 0, Dest.right - Dest.left, Dest.bottom - Dest.top };
 		POINT c = { 0, 0 };
 		ClientToScreen(hVidWnd, &c);
 		RECT dst = { rect.left - c.x, rect.top - c.y, rect.right - c.x, rect.bottom - c.y };
 
-		pD3DDevice->Present(&src, &dst, NULL, NULL);
+		LatencyTrace::Present(LatencyTrace::Output::D3d9, -1, 0,
+			[&]() { return pD3DDevice->Present(&src, &dst, NULL, NULL); });
 
 		// Validate the rectangle we just drew
 		if (bValidate & 1) {

@@ -2,6 +2,7 @@
 // updated to dinput8 by regret
 
 #include "burner.h"
+#include "latency_trace.h"
 #include "inp_keys.h"
 
 #include <initguid.h>
@@ -423,6 +424,14 @@ static BOOL CALLBACK mouseEnumCallback(LPCDIDEVICEINSTANCE, LPVOID);
 			return 1;
 		}
 
+		if (LatencyTrace::Recording()) {
+			unsigned buttons = 0;
+			for (unsigned i = 0; i < 32; i++) {
+				buttons |= unsigned(gamepad->dijs.rgbButtons[i] >> 7) << i;
+			}
+			LatencyTrace::Pad(LatencyTrace::Device::DirectInput,
+				static_cast<unsigned>(gamepad - gamepadProperties), buttons);
+		}
 		// This gamepad had been successfully Read this frame
 		gamepad->readStatus = 1;
 

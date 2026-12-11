@@ -27,6 +27,7 @@
 //              (ordinal 100 in xinput1_3/xinput1_4), not available with xinput9_1_0
 
 #include "burner.h"
+#include "latency_trace.h"
 
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
@@ -227,6 +228,9 @@ static int xiReadPad(int i)
 		return 1;
 	}
 
+	if (LatencyTrace::Recording()) {
+		LatencyTrace::Pad(LatencyTrace::Device::XInput, i, pad->buf.state.Gamepad.wButtons);
+	}
 	pad->connected = true;
 	pad->readStatus = 1;
 

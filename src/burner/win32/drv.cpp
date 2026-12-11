@@ -1,5 +1,6 @@
 // Driver Init module
 #include "burner.h"
+#include "latency_trace.h"
 #include "neocdlist.h"
 #include "pcecdlist.h"
 #include "segacdlist.h"
@@ -319,6 +320,7 @@ int DrvInitCallback()
 
 int DrvExit()
 {
+	if (LatencyTrace::enabled) LatencyTrace::Invalidate();
 	if (bDrvOkay) {
 		ScrnExitLua();					// Stop Lua script & close console
 		NeoCDZRateChangeback();

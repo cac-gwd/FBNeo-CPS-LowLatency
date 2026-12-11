@@ -12,6 +12,7 @@
 #endif
 
 #include "burner.h"
+#include "latency_trace.h"
 
 #ifdef _MSC_VER
 //  #include <winable.h>
@@ -1504,6 +1505,9 @@ static void CreateSupportFolders()
 // Main program entry point
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int nShowCmd)
 {
+	if (lpCmdLine && strcmp(lpCmdLine, "-latency-trace-selftest") == 0) {
+		return LatencyTrace::Start() && LatencyTrace::SelfTest() && LatencyTrace::Stop() ? 0 : 1;
+	}
 	DSCore_Init();
 	DICore_Init();
 	DDCore_Init();
@@ -1572,11 +1576,19 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int nShowCmd
 			EnableHighResolutionTiming();
 
 			MediaInit();
+			if (!LatencyTrace::Start()) {
+				MessageBoxW(NULL, L"Could not initialize the latency capture. Check FBNEO_LATENCY_CSV.",
+					L"FBNeo latency capture", MB_OK | MB_ICONERROR);
+			}
 
 			RunMessageLoop();					// Run the application message loop
 		}
 	}
 
+	if (!LatencyTrace::Stop()) {
+		MessageBoxW(NULL, L"Could not save the latency CSV. Use an unused file name in a writable folder.",
+			L"FBNeo latency capture", MB_OK | MB_ICONERROR);
+	}
 	NeoCDZRateChangeback();                     // Change back temp CDZ rate before saving
 
 	ConfigAppSave();							// Save config for the application

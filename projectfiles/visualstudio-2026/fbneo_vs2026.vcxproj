@@ -1097,6 +1097,7 @@
     <ClCompile Include="..\..\src\burner\win32\res.cpp" />
     <ClCompile Include="..\..\src\burner\win32\roms.cpp" />
     <ClCompile Include="..\..\src\burner\win32\run.cpp" />
+    <ClCompile Include="..\..\src\burner\win32\latency_trace.cpp" />
     <ClCompile Include="..\..\src\burner\win32\scrn.cpp" />
     <ClCompile Include="..\..\src\burner\win32\sel.cpp" />
     <ClCompile Include="..\..\src\burner\win32\sfactd.cpp" />

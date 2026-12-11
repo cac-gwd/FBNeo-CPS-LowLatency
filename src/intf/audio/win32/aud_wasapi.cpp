@@ -1,6 +1,7 @@
 // WASAPI (Windows Audio Session API) audio output module for FBNeo
 // - dink 2026
 #include "burner.h"
+#include "latency_trace.h"
 #include "aud_dsp.h"
 
 #include <mmdeviceapi.h>
@@ -490,7 +491,9 @@ static int WasapiSoundCheck()
 		// No device: keep the emulation running at roughly the right speed, without sound
 		DWORD nFrameMs = 100000 / (nWasapiFps ? nWasapiFps : 6000);
 		if (nNow - nLostLastFrame < nFrameMs) {
+			const auto waitStart = LatencyTrace::Clock();
 			Sleep(1);
+			LatencyTrace::AudioWaited(waitStart);
 			return 0;
 		}
 		nLostLastFrame += nFrameMs;
@@ -517,13 +520,16 @@ static int WasapiSoundCheck()
 		return 1;
 	}
 
+	LatencyTrace::AudioState(2, nPadding, nTargetFrames);
 	INT32 nFree = (INT32)nTargetFrames - (INT32)nPadding;
 
 	if (nFree < nAudSegLen) {
 		// Buffer is full enough - wait for the device to consume some
 		if (bEventDriven) {
 			// Event fires once per device period (~10ms); bail out after a while so the UI stays responsive
+			const auto waitStart = LatencyTrace::Clock();
 			DWORD nWait = WaitForSingleObject(hWasapiEvent, 200);
+			LatencyTrace::AudioWaited(waitStart);
 #ifdef PRINT_DEBUG_INFO
 			if (nWait == WAIT_TIMEOUT) {
 				bprintf(0, _T("*** WASAPI playback notification timeout.\n"));
@@ -532,7 +538,9 @@ static int WasapiSoundCheck()
 			(void)nWait;
 #endif
 		} else {
+			const auto waitStart = LatencyTrace::Clock();
 			Sleep(1);
+			LatencyTrace::AudioWaited(waitStart);
 		}
 		return 0;
 	}

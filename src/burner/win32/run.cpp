@@ -1,5 +1,6 @@
 // Run module
 #include "burner.h"
+#include "latency_trace.h"
 
 int bRunPause = 0;
 int bAltPause = 0;
@@ -526,21 +527,32 @@ static void RunPacePresent()
 // If bDraw is true, it's the last frame before we are up to date, and so we should draw the screen
 int RunFrame(int bDraw, int bPause)
 {
+	using namespace LatencyTrace;
 	static int bPrevPause = 0;
 	static int bPrevDraw = 0;
 
 	if (bShowFPS) DisplayFPSCheckState();
 
 	if (bPrevDraw && !bPause) {
+		if (enabled) BeginPaint();
+		const Tick paceStart = Recording() && RunPaceActive() ? Clock() : 0;
 		RunPacePresent();
-		VidPaint(0);							// paint the screen (no need to validate)
+		Waited(Event::PaceWait, paceStart);
+		Mark(Event::PaintStart);
+		const int paintResult = VidPaint(0);
+		Mark(Event::PaintEnd, paintResult);
 
 		if (bShowFPS && !bAppDoFast) {
 			DisplayFPS(++nFramesPresented, false);	// time it at the present, like RivaTuner etc.
 		}
 
 		if (!nVidFullscreen && bVidDWMSync)     // Sync to DWM (Win7+, windowed)
+		{
+			const Tick waitStart = Recording() ? Clock() : 0;
 			SuperWaitVBlank();
+			Waited(Event::DwmWait, waitStart);
+		}
+		if (enabled) EndPaint();
 	}
 
 	flippy++;
@@ -567,6 +579,16 @@ int RunFrame(int bDraw, int bPause)
 		nFramesEmulated++;
 		nCurrentFrame++;
 
+		if (enabled && !bRunAhead && !bAppDoFast && !kNetGame && !nReplayStatus &&
+			(BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_CAPCOM_CPS2) {
+			BeginFrame(nCurrentFrame, BurnDrvGetTextA(DRV_NAME));
+			const int videoFlags = (bVidVSync ? 1 : 0) | (bVidDWMSync ? 2 : 0) |
+				(bVidVRR ? 4 : 0) | (bVidTripleBuffer ? 8 : 0);
+			Mark(Event::VideoConfig, nVidSelect, nVidFullscreen, videoFlags);
+			Mark(Event::AudioConfig, bAudPlaying ? static_cast<int>(nAudSelect) : -1, nBurnSoundRate, nAudSegCount);
+			Mark(Event::RunConfig, nAppVirtualFps, bAlwaysDrawFrames != 0, nInputSelect);
+		}
+
 		if (kNetGame) {
 			GetInput(true);						// Update inputs
 			if (KailleraGetInput()) {			// Synchronize input with Kaillera
@@ -584,7 +606,9 @@ int RunFrame(int bDraw, int bPause)
 					return 0;
 				}
 			} else {
+				Mark(Event::InputStart);
 				GetInput(true);					// Update inputs
+				Mark(Event::InputEnd);
 			}
 		}
 
@@ -597,6 +621,7 @@ int RunFrame(int bDraw, int bPause)
 			RecordInput();						// Write input to file
 		}
 
+		FrameOutcome traceOutcome = FrameOutcome::Skipped;
 		if (bDraw) {                            // Draw Frame
 			if ((bDraw & FFWD_GHOST_FRAME) == 0)
 				nFramesRendered++;
@@ -605,7 +630,11 @@ int RunFrame(int bDraw, int bPause)
 #ifdef FBNEO_DEBUG
 				if (bShonkyProfileMode) do_shonky_profile();
 #endif
-				if (VidFrame()) {				// Do one normal frame (w/o RunAhead)
+				Mark(Event::VideoFrameStart);
+				const int videoResult = VidFrame();
+				Mark(Event::VideoFrameEnd, videoResult);
+				traceOutcome = videoResult || !pVidImage ? FrameOutcome::VideoFailed : FrameOutcome::Ready;
+				if (videoResult) {
 
 					// VidFrame() failed, but we must run a driver frame because we have
 					// a clocked input.  Possibly from recording or netplay(!)
@@ -666,6 +695,7 @@ int RunFrame(int bDraw, int bPause)
 			}
 		}
 #endif
+		if (Recording()) EndFrame(traceOutcome);
 	}
 
 	bPrevPause = bPause;
@@ -826,6 +856,7 @@ static int RunInit()
 
 static int RunExit()
 {
+	if (LatencyTrace::enabled) LatencyTrace::Invalidate();
 	nNormalLast = 0;
 	// Stop sound if it was playing
 	AudSoundStop();

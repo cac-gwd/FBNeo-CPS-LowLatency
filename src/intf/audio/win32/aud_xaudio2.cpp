@@ -1,4 +1,5 @@
 #include "burner.h"
+#include "latency_trace.h"
 #include "aud_dsp.h"
 #include <initguid.h>
 #include <xaudio2.h>
@@ -96,7 +97,9 @@ static int XAudio2Check()
 
 	if ((int)vState.BuffersQueued >= nMaxQueued) {
 		DWORD nTimeout = (nXAudio2Fps > 0) ? (2 * 100000 / nXAudio2Fps) : 40;
+		const auto waitStart = LatencyTrace::Clock();
 		WaitForSingleObject(voiceContext.hBufferEndEvent, nTimeout);
+		LatencyTrace::AudioWaited(waitStart);
 
 		pSourceVoice->GetState(&vState);
 		if ((int)vState.BuffersQueued >= nMaxQueued) {
@@ -118,6 +121,7 @@ static int XAudio2Check()
 
 	// Fill every free slot. If we fell behind (heavy game), only the last frame is
 	// drawn, same as the DirectSound plugin - otherwise we can never catch up.
+	LatencyTrace::AudioState(1, vState.BuffersQueued, nMaxQueued);
 	int nFree = nMaxQueued - (int)vState.BuffersQueued;
 
 	while (nFree > 0) {

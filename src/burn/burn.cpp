@@ -1,3 +1,7 @@
+#if defined(BUILD_WIN32)
+#include "latency_trace.h"
+#endif
+
 // Burn - Drivers module
 
 #include "version.h"
@@ -1125,6 +1129,9 @@ INT32 BurnDrvCartridgeSetup(BurnCartrigeCommand nCommand)
 // Do one frame of game emulation
 extern "C" INT32 BurnDrvFrame()
 {
+#if defined(BUILD_WIN32)
+	LatencyTrace::Span trace(LatencyTrace::Event::EmulationStart, LatencyTrace::Event::EmulationEnd);
+#endif
 	CheatApply();									// Apply cheats (if any)
 	HiscoreApply();
 

@@ -23,6 +23,7 @@
 #include "vid_d3d11_shader.h"
 
 #include "burner.h"
+#include "latency_trace.h"
 #include "vid_softfx.h"
 
 #if defined (_MSC_VER)
@@ -3481,6 +3482,7 @@ static int d3d11Scale(RECT* pRect, int nWidth, int nHeight)
 // Copy (and convert/filter) the emulator image into the current game texture
 static int d3d11UploadImage()
 {
+	LatencyTrace::Span trace(LatencyTrace::Event::UploadStart, LatencyTrace::Event::UploadEnd);
 	if (pVidImage == NULL || pGameTexture[0] == NULL) {
 		return 1;
 	}
@@ -3772,6 +3774,7 @@ static void d3d11DrawGame(ID3D11ShaderResourceView* pSRV, float fAlpha)
 
 static int d3d11Render()
 {
+	LatencyTrace::Span trace(LatencyTrace::Event::GpuDrawStart, LatencyTrace::Event::GpuDrawEnd);
 	if (d3d11UpdateGeometry()) {
 		return 1;
 	}
@@ -3881,7 +3884,8 @@ static int d3d11Paint(int bValidate)
 	UINT nSyncInterval = (bVidVSync && !EmulatorAppIsFast()) ? 1 : 0;
 	// VRR: present immediately, the display follows our own frame pacing
 	UINT nPresentFlags = (nSyncInterval == 0 && (nSwapChainFlags & FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING)) ? FBNEO_DXGI_PRESENT_ALLOW_TEARING : 0;
-	HRESULT hr = pSwapChain->Present(nSyncInterval, nPresentFlags);
+	HRESULT hr = LatencyTrace::Present(LatencyTrace::Output::Dxgi, nSyncInterval, nPresentFlags,
+		[&]() { return pSwapChain->Present(nSyncInterval, nPresentFlags); });
 
 	bInPaint = false;
 

@@ -1,3 +1,7 @@
+#if defined(BUILD_WIN32)
+#include "latency_trace.h"
+#endif
+
 #include "cps.h"
 // CPS - Draw
 
@@ -513,6 +517,9 @@ static void DoDraw(INT32 Recalc)
 
 INT32 CpsDraw()
 {
+#if defined(BUILD_WIN32)
+	LatencyTrace::Span trace(LatencyTrace::Event::CpsDrawStart, LatencyTrace::Event::CpsDrawEnd);
+#endif
 	DoDraw(CpsRecalcPal);
 
 	CpsRecalcPal = 0;

@@ -1,3 +1,7 @@
+#if defined(BUILD_WIN32)
+#include "latency_trace.h"
+#endif
+
 #include "cps.h"
 #include "burn_ost.h"
 // CPS - Read/Write
@@ -204,6 +208,11 @@ static UINT8 CpsReadPort(const UINT32 ia)
 				d = CpsPaddle2;
 			}
 		}
+#if defined(BUILD_WIN32)
+		if (LatencyTrace::Recording() && LatencyTrace::FirstRead(0)) {
+			LatencyTrace::Add(LatencyTrace::Event::CpsRead, ia, d, SekTotalCycles());
+		}
+#endif
 		return d;
 	}
 	if (ia == 0x001) {
@@ -224,15 +233,30 @@ static UINT8 CpsReadPort(const UINT32 ia)
 
 			d = (~d & 3) | (~Inp001 & ~3); // add bit 0,1 from quadradic encoder, rest from inputs
 		}
+#if defined(BUILD_WIN32)
+		if (LatencyTrace::Recording() && LatencyTrace::FirstRead(1)) {
+			LatencyTrace::Add(LatencyTrace::Event::CpsRead, ia, d, SekTotalCycles());
+		}
+#endif
 		return d;
 	}
 	if (ia == 0x010) {
 		d = (UINT8)~Inp010;
+#if defined(BUILD_WIN32)
+		if (LatencyTrace::Recording() && LatencyTrace::FirstRead(2)) {
+			LatencyTrace::Add(LatencyTrace::Event::CpsRead, ia, d, SekTotalCycles());
+		}
+#endif
 		return d;
 	}
 	if (ia == 0x011) {
 		d = (UINT8)~Inp011;
 		if (Ecofght && (~fFakeDip & 0x20)) d &= 0xef; // select analog spinner
+#if defined(BUILD_WIN32)
+		if (LatencyTrace::Recording() && LatencyTrace::FirstRead(3)) {
+			LatencyTrace::Add(LatencyTrace::Event::CpsRead, ia, d, SekTotalCycles());
+		}
+#endif
 		return d;
 	}
 	if (ia == 0x012) {
@@ -278,6 +302,11 @@ static UINT8 CpsReadPort(const UINT32 ia)
 		// Used on CPS2 only I think
 		if (ia == 0x020) {
 			d = (UINT8)~Inp020;
+#if defined(BUILD_WIN32)
+			if (LatencyTrace::Recording() && LatencyTrace::FirstRead(4)) {
+				LatencyTrace::Add(LatencyTrace::Event::CpsRead, ia, d, SekTotalCycles());
+			}
+#endif
 			return d;
 		}
 		if (ia == 0x021) {
@@ -787,6 +816,13 @@ INT32 CpsRwGetInp()
 		}
 	}
 
+#if defined(BUILD_WIN32)
+	if (LatencyTrace::Recording()) {
+		const UINT32 ports = UINT32(Inp000) | (UINT32(Inp001) << 8) |
+			(UINT32(Inp020) << 16) | (UINT32(Inp011) << 24);
+		LatencyTrace::Ports(ports);
+	}
+#endif
 	return 0;
 }
 

@@ -1,5 +1,6 @@
 // Software blitter effects via DirectDraw
 #include "burner.h"
+#include "latency_trace.h"
 
 #if !defined BUILD_X64_EXE
 // #include "vid_directx_support.h"
@@ -497,12 +498,12 @@ static int Paint(int bValidate)
 		if (BlitFXBack->Blt(&Dest, pddsBlitFX[nUseSys], NULL, DDBLT_WAIT, NULL) < 0) {
 			return 1;
 		}
-		BlitFXPrim->Flip(NULL, DDFLIP_WAIT);
+		LatencyTrace::Present(LatencyTrace::Output::DirectDrawFlip, -1, 0, [&]() { return BlitFXPrim->Flip(NULL, DDFLIP_WAIT); });
 	} else {
 		// Normal
 		if (bVidVSync && !nVidFullscreen) { BlitFXDD->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, NULL); }
 
-		if (BlitFXPrim->Blt(&Dest, pddsBlitFX[nUseSys], NULL, DDBLT_WAIT, NULL) < 0) {
+		if (LatencyTrace::Present(LatencyTrace::Output::DirectDrawBlt, -1, 0, [&]() { return BlitFXPrim->Blt(&Dest, pddsBlitFX[nUseSys], NULL, DDBLT_WAIT, NULL); }) < 0) {
 			return 1;
 		}
 	}

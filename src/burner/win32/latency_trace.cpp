@@ -1,0 +1,239 @@
+#include "burner.h"
+#include "latency_trace.h"
+#include <fcntl.h>
+#include <io.h>
+
+namespace LatencyTrace {
+namespace {
+constexpr unsigned Capacity = 524288;
+struct Row {
+	Tick tick;
+	Stamp frame;
+	Event event;
+	int a, b, c;
+};
+struct PadState { bool seen; unsigned buttons; };
+
+const char* const Names[] = {
+	"frame", "outcome", "video_config", "audio_config", "run_config",
+	"input_start", "input_end", "device_sample", "device_change",
+	"emu_start", "emu_end", "cps_ports", "cps_port_change", "cps_read",
+	"cps_draw_start", "cps_draw_end", "video_frame_start", "video_frame_end",
+	"upload_start", "upload_end", "gpu_draw_start", "gpu_draw_end",
+	"paint_start", "paint_end", "present_start", "present_end",
+	"pace_wait", "dwm_wait", "audio_wait", "audio_buffer"
+};
+static_assert(sizeof(Names) / sizeof(Names[0]) == static_cast<unsigned>(Event::AudioBuffer) + 1,
+	"Update CSV event names along with Event");
+
+Row* rows;
+unsigned count, lost, nextFrame;
+Stamp pending;
+Tick frequency, origin, audioWait;
+unsigned audioWaitCount;
+struct AudioSample { Tick time; int backend, used, capacity; } audio;
+PadState pads[2][64];
+bool portsSeen;
+unsigned previousPorts, readMask;
+wchar_t path[32768];
+char gameName[64];
+
+Tick Now()
+{
+	LARGE_INTEGER counter;
+	QueryPerformanceCounter(&counter);
+	return counter.QuadPart;
+}
+
+void Record(Tick time, Event event, int a = 0, int b = 0, int c = 0)
+{
+	if (count < Capacity) {
+		rows[count++] = {time - origin, current, event, a, b, c};
+	} else if (lost != ~0u) {
+		++lost;
+	}
+}
+}
+
+bool enabled;
+Stamp current;
+
+bool Start()
+{
+	wchar_t value[32768];
+	const DWORD size = GetEnvironmentVariableW(L"FBNEO_LATENCY_CSV", value, _countof(value));
+	if (!size) return true;
+	const DWORD resolved = size < _countof(value)
+		? GetFullPathNameW(value, _countof(path), path, NULL) : 0;
+	LARGE_INTEGER ticks;
+	if (!resolved || resolved >= _countof(path) || !QueryPerformanceFrequency(&ticks)) return false;
+	rows = static_cast<Row*>(VirtualAlloc(NULL, sizeof(Row) * Capacity,
+		MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+	if (!rows) return false;
+	// Commit working pages before recording to avoid first-touch faults on input.
+	memset(rows, 0, sizeof(Row) * Capacity);
+	frequency = ticks.QuadPart;
+	origin = Now();
+	enabled = true;
+	return true;
+}
+
+bool Stop()
+{
+	if (!enabled) return true;
+	Invalidate();
+	enabled = false;
+	HANDLE file = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+	int fd = file == INVALID_HANDLE_VALUE ? -1 : _open_osfhandle(reinterpret_cast<intptr_t>(file), _O_BINARY);
+	FILE* stream = fd < 0 ? NULL : _fdopen(fd, "wb");
+	bool ok = false;
+	if (stream) {
+		fprintf(stream, "schema,qpc_frequency,game,dropped_records\n1,%lld,%s,%u\n", frequency, gameName, lost);
+		fprintf(stream, "frame,emu_frame,event,qpc,a,b,c\n");
+		for (unsigned i = 0; i < count; ++i) {
+			const Row& row = rows[i];
+			fprintf(stream, "%u,%u,%s,%lld,%d,%d,%d\n", row.frame.id, row.frame.emu,
+				Names[static_cast<unsigned>(row.event)], row.tick, row.a, row.b, row.c);
+		}
+		ok = !ferror(stream);
+		if (fclose(stream) != 0) ok = false;
+	} else if (fd >= 0) {
+		_close(fd);
+	} else if (file != INVALID_HANDLE_VALUE) {
+		CloseHandle(file);
+	}
+	VirtualFree(rows, 0, MEM_RELEASE);
+	rows = NULL;
+	return ok;
+}
+
+Tick Clock() { return enabled ? Now() : 0; }
+
+void Add(Event event, int a, int b, int c) { Record(Now(), event, a, b, c); }
+
+void BeginFrame(unsigned emu, const char* game)
+{
+	if (gameName[0] && strcmp(gameName, game)) return;
+	if (!gameName[0]) snprintf(gameName, sizeof(gameName), "%s", game);
+	current = {++nextFrame, emu};
+	readMask = 0;
+	Add(Event::Frame);
+	if (audio.time) Record(audio.time, Event::AudioBuffer, audio.backend, audio.used, audio.capacity);
+	if (audioWaitCount) {
+		Add(Event::AudioWait, static_cast<int>(audioWait & 0xffffffff),
+			static_cast<int>(audioWait >> 32), audioWaitCount);
+		audioWait = 0;
+		audioWaitCount = 0;
+	}
+}
+
+void EndFrame(FrameOutcome outcome)
+{
+	if (!Recording()) return;
+	Add(Event::Outcome, static_cast<int>(outcome));
+	if (outcome == FrameOutcome::Ready) pending = current;
+	current = {};
+}
+
+void BeginPaint()
+{
+	current = pending;
+	pending = {};
+}
+
+void EndPaint() { current = {}; }
+
+void Invalidate()
+{
+	if (pending.id) {
+		BeginPaint();
+		EndFrame(FrameOutcome::Unpresented);
+	}
+	memset(pads, 0, sizeof(pads));
+	portsSeen = false;
+	audio = {};
+	audioWait = 0;
+	audioWaitCount = 0;
+}
+
+void Pad(Device device, unsigned slot, unsigned buttons)
+{
+	const unsigned kind = static_cast<unsigned>(device);
+	const Tick time = Now();
+	Record(time, Event::DeviceSample, kind, slot, buttons);
+	if (slot >= 64) return;
+	auto& state = pads[kind - 1][slot];
+	if (state.seen && state.buttons != buttons) {
+		Record(time, Event::DeviceChange, kind, slot, state.buttons ^ buttons);
+	}
+	state = {true, buttons};
+}
+
+void Ports(unsigned packed)
+{
+	const Tick time = Now();
+	Record(time, Event::CpsPorts, packed);
+	if (portsSeen && previousPorts != packed) {
+		Record(time, Event::CpsPortChange, packed, previousPorts ^ packed);
+	}
+	portsSeen = true;
+	previousPorts = packed;
+}
+
+bool FirstRead(unsigned slot)
+{
+	const unsigned bit = 1u << slot;
+	if (readMask & bit) return false;
+	readMask |= bit;
+	return true;
+}
+
+void AudioState(int backend, int used, int capacity)
+{
+	if (enabled) audio = {Now(), backend, used, capacity};
+}
+
+void AudioWaited(Tick start)
+{
+	if (start) {
+		audioWait += Now() - start;
+		++audioWaitCount;
+	}
+}
+
+void Waited(Event event, Tick start)
+{
+	if (start && Recording()) {
+		const Tick end = Now();
+		const Tick duration = end - start;
+		Record(end, event, static_cast<int>(duration & 0xffffffff),
+			static_cast<int>(duration >> 32), 1);
+	}
+}
+
+bool SelfTest()
+{
+	if (!enabled) return false;
+	AudioState(2, 128, 256);
+	AudioWaited(Clock());
+	BeginFrame(100, "trace_selftest");
+	Pad(Device::XInput, 0, 0);
+	Ports(0);
+	EndFrame(FrameOutcome::Skipped);
+	BeginFrame(101, "trace_selftest");
+	Mark(Event::InputStart);
+	Pad(Device::XInput, 0, 1);
+	Mark(Event::InputEnd);
+	Mark(Event::EmulationStart);
+	Ports(1);
+	Mark(Event::CpsRead, 0, 254, 150);
+	Mark(Event::EmulationEnd);
+	EndFrame(FrameOutcome::Ready);
+	BeginPaint();
+	Mark(Event::PaintStart);
+	Present(Output::Dxgi, 1, 0, []() -> HRESULT { return S_OK; });
+	Mark(Event::PaintEnd);
+	EndPaint();
+	return true;
+}
+}

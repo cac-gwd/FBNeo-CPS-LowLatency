@@ -1,0 +1,60 @@
+#pragma once
+
+// The standalone Windows run loop owns the recorder. Hooks run on that thread.
+namespace LatencyTrace {
+using Tick = long long;
+enum class Event {
+	Frame, Outcome, VideoConfig, AudioConfig, RunConfig,
+	InputStart, InputEnd, DeviceSample, DeviceChange,
+	EmulationStart, EmulationEnd, CpsPorts, CpsPortChange, CpsRead,
+	CpsDrawStart, CpsDrawEnd, VideoFrameStart, VideoFrameEnd,
+	UploadStart, UploadEnd, GpuDrawStart, GpuDrawEnd,
+	PaintStart, PaintEnd, PresentStart, PresentEnd,
+	PaceWait, DwmWait, AudioWait, AudioBuffer
+};
+enum class Output { Dxgi = 1, D3d9, DirectDrawFlip, DirectDrawBlt };
+enum class Device { XInput = 1, DirectInput };
+enum class FrameOutcome { Ready, Skipped, VideoFailed, Unpresented };
+struct Stamp { unsigned id, emu; };
+
+extern bool enabled;
+extern Stamp current;
+bool Start();
+bool Stop();
+bool SelfTest();
+Tick Clock();
+void Add(Event event, int a = 0, int b = 0, int c = 0);
+void BeginFrame(unsigned emu, const char* game);
+void EndFrame(FrameOutcome outcome);
+void BeginPaint();
+void EndPaint();
+void Invalidate();
+void Pad(Device device, unsigned slot, unsigned buttons);
+void Ports(unsigned packed);
+bool FirstRead(unsigned slot);
+void AudioState(int backend, int used, int capacity);
+void AudioWaited(Tick start);
+void Waited(Event event, Tick start);
+
+inline bool Recording() { return current.id != 0; }
+inline void Mark(Event event, int a = 0, int b = 0, int c = 0)
+{
+	if (Recording()) Add(event, a, b, c);
+}
+
+class Span {
+	Event end;
+public:
+	Span(Event begin, Event endEvent) : end(endEvent) { Mark(begin); }
+	~Span() { Mark(end); }
+};
+
+template<typename Call>
+auto Present(Output output, int sync, int flags, Call call) -> decltype(call())
+{
+	Mark(Event::PresentStart, static_cast<int>(output), sync, flags);
+	const auto result = call();
+	Mark(Event::PresentEnd, static_cast<int>(output), result);
+	return result;
+}
+}

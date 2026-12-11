@@ -1,5 +1,6 @@
 // DirectSound module
 #include "burner.h"
+#include "latency_trace.h"
 #include "aud_dsp.h"
 #include <math.h>
 
@@ -103,7 +104,9 @@ static int DxSoundCheck()
 	HANDLE handles[] = { hDSoundEvent, hAbortEvent };
 
 
+	const auto waitStart = LatencyTrace::Clock();
 	DWORD wait_object = WaitForMultipleObjects(2, handles, false, 2500);
+	LatencyTrace::AudioWaited(waitStart);
 	if (wait_object != WAIT_OBJECT_0)
 	{
 
@@ -170,6 +173,11 @@ static int DxSoundCheck()
 			pdsbLoop->Unlock(pData, cbLen, pData2, 0);
 		}
 
+		// The ring has no exact queue depth. Estimate occupied segments from the play cursor.
+		if (LatencyTrace::enabled) {
+			const int freeSegments = (nPlaySeg - nDSoundNextSeg + nAudSegCount) % nAudSegCount;
+			LatencyTrace::AudioState(0, nAudSegCount - freeSegments, nAudSegCount);
+		}
 		// get more sound into nAudNextSound
 		DSoundGetNextSound((nFollowingSeg == nPlaySeg) || bAlwaysDrawFrames); // If this is the last seg of sound, draw the graphics (frameskipping)
 
