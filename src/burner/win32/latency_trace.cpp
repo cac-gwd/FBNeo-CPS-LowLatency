@@ -30,6 +30,7 @@ static_assert(sizeof(Names) / sizeof(Names[0]) == static_cast<unsigned>(Event::I
 Row* rows;
 unsigned count, lost, nextFrame;
 Stamp pending;
+bool pendingNeedsPaint;
 Tick frequency, origin, audioWait;
 unsigned audioWaitCount;
 struct AudioSample { Tick time; int backend, used, capacity; } audio;
@@ -138,11 +139,15 @@ void BeginFrame(unsigned emu, const char* game)
 	}
 }
 
-void EndFrame(FrameOutcome outcome)
+void EndFrame(FrameOutcome outcome, bool paintAttempted)
 {
 	if (!Recording()) return;
 	Add(Event::Outcome, static_cast<int>(outcome));
-	if (outcome == FrameOutcome::Ready) pending = current;
+	if (outcome == FrameOutcome::Ready) {
+		// Even after same-frame Present, the next call records the preceding frame's pacing wait.
+		pending = current;
+		pendingNeedsPaint = !paintAttempted;
+	}
 	current = {};
 }
 
@@ -150,6 +155,7 @@ void BeginPaint()
 {
 	current = pending;
 	pending = {};
+	pendingNeedsPaint = false;
 }
 
 void EndPaint() { current = {}; }
@@ -157,8 +163,10 @@ void EndPaint() { current = {}; }
 void Invalidate()
 {
 	if (pending.id) {
+		const bool unpresented = pendingNeedsPaint;
 		BeginPaint();
-		EndFrame(FrameOutcome::Unpresented);
+		if (unpresented) Mark(Event::Outcome, static_cast<int>(FrameOutcome::Unpresented));
+		EndPaint();
 	}
 	memset(pads, 0, sizeof(pads));
 	portsSeen = false;

@@ -27,7 +27,7 @@ bool SelfTest();
 Tick Clock();
 void Add(Event event, int a = 0, int b = 0, int c = 0);
 void BeginFrame(unsigned emu, const char* game);
-void EndFrame(FrameOutcome outcome);
+void EndFrame(FrameOutcome outcome, bool paintAttempted = false);
 void BeginPaint();
 void EndPaint();
 void Invalidate();

@@ -523,6 +523,35 @@ static void RunPacePresent()
 	nPaceNext += nPeriod;
 }
 
+static bool RunPresentSameFrame()
+{
+	static const bool requested = [] {
+		wchar_t value[2] = {};
+		return GetEnvironmentVariableW(L"FBNEO_D3D11_SAME_RUN_PRESENT", value, 2) == 1 && value[0] == L'1';
+	}();
+	return requested && nVidSelect == 5 && !nVidFullscreen && !bVidVSync && !bVidDWMSync && !bVidVRR &&
+		!bRunAhead && !bAppDoFast && !kNetGame && !nReplayStatus &&
+		(BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_CAPCOM_CPS2;
+}
+
+static void RunPaintFrame()
+{
+	using namespace LatencyTrace;
+	Mark(Event::PaintStart);
+	const int paintResult = VidPaint(0);
+	Mark(Event::PaintEnd, paintResult);
+
+	if (bShowFPS && !bAppDoFast) {
+		DisplayFPS(++nFramesPresented, false);
+	}
+
+	if (!nVidFullscreen && bVidDWMSync) {
+		const Tick waitStart = Recording() ? Clock() : 0;
+		SuperWaitVBlank();
+		Waited(Event::DwmWait, waitStart);
+	}
+}
+
 // With or without sound, run one frame.
 // If bDraw is true, it's the last frame before we are up to date, and so we should draw the screen
 int RunFrame(int bDraw, int bPause)
@@ -530,27 +559,17 @@ int RunFrame(int bDraw, int bPause)
 	using namespace LatencyTrace;
 	static int bPrevPause = 0;
 	static int bPrevDraw = 0;
+	static bool previousSameFrame = false;
 
 	if (bShowFPS) DisplayFPSCheckState();
 
 	if (bPrevDraw && !bPause) {
 		if (enabled) BeginPaint();
 		const Tick paceStart = Recording() && RunPaceActive() ? Clock() : 0;
+		// Keep the pacing wait at the original boundary before the next input poll.
 		RunPacePresent();
 		Waited(Event::PaceWait, paceStart);
-		Mark(Event::PaintStart);
-		const int paintResult = VidPaint(0);
-		Mark(Event::PaintEnd, paintResult);
-
-		if (bShowFPS && !bAppDoFast) {
-			DisplayFPS(++nFramesPresented, false);	// time it at the present, like RivaTuner etc.
-		}
-
-		if (!nVidFullscreen && bVidDWMSync) {   // Sync to DWM (Win7+, windowed)
-			const Tick waitStart = Recording() ? Clock() : 0;
-			SuperWaitVBlank();
-			Waited(Event::DwmWait, waitStart);
-		}
+		if (!previousSameFrame) RunPaintFrame();
 		if (enabled) EndPaint();
 	}
 
@@ -564,6 +583,7 @@ int RunFrame(int bDraw, int bPause)
 		return 1;
 	}
 
+	const bool sameFrame = RunPresentSameFrame();
 	if (bPause) {
 		GetInput(false);						// Update burner inputs, but not game inputs
 		if (bPause != bPrevPause) {
@@ -583,7 +603,7 @@ int RunFrame(int bDraw, int bPause)
 			BeginFrame(nCurrentFrame, BurnDrvGetTextA(DRV_NAME));
 			const int videoFlags = (bVidVSync ? 1 : 0) | (bVidDWMSync ? 2 : 0) |
 				(bVidVRR ? 4 : 0) | (bVidTripleBuffer ? 8 : 0) |
-				(bVidDX9WinFullscreen ? 16 : 0) | (bForce60Hz ? 32 : 0);
+				(bVidDX9WinFullscreen ? 16 : 0) | (bForce60Hz ? 32 : 0) | (sameFrame ? 64 : 0);
 			Mark(Event::VideoConfig, nVidSelect, nVidFullscreen, videoFlags);
 			Mark(Event::AudioConfig, bAudPlaying ? static_cast<int>(nAudSelect) : -1, nBurnSoundRate, nAudSegCount);
 			Mark(Event::RunConfig, nAppVirtualFps, bAlwaysDrawFrames != 0, nInputSelect);
@@ -695,12 +715,14 @@ int RunFrame(int bDraw, int bPause)
 			}
 		}
 #endif
-		if (Recording()) EndFrame(traceOutcome);
+		if (sameFrame && traceOutcome == FrameOutcome::Ready) RunPaintFrame();
+		if (Recording()) EndFrame(traceOutcome, sameFrame);
 	}
 
 	bPrevPause = bPause;
 	if (bDraw & FFWD_GHOST_FRAME) bDraw = 0; // ffwd-frame w/avi write, do not draw!
 	bPrevDraw = bDraw;
+	previousSameFrame = sameFrame;
 
 	return 0;
 }
