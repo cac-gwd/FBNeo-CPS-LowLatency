@@ -171,6 +171,7 @@ static D3D_FEATURE_LEVEL nFeatureLevel = D3D_FEATURE_LEVEL_9_1;
 static bool bWarpDevice = false;
 static DXGI_SWAP_EFFECT nSwapEffect = DXGI_SWAP_EFFECT_DISCARD;
 static UINT nSwapChainFlags = 0;
+static UINT nSwapBufferCount = 0;
 static UINT nSwapChainWidth = 0, nSwapChainHeight = 0;
 static UINT nDeviceGeneration = 0;					// bumped every time a device is created (OSD textures follow it)
 static bool bDeviceLost = false;
@@ -2855,6 +2856,7 @@ static int d3d11CreateSwapChain()
 		if (SUCCEEDED(pFactory->CreateSwapChain(pDevice, &scd, &pSwapChain))) {
 			nSwapEffect = SwapEffects[i];
 			nSwapChainFlags = scd.Flags;
+			nSwapBufferCount = scd.BufferCount;
 		} else {
 			pSwapChain = NULL;
 		}
@@ -3884,6 +3886,7 @@ static int d3d11Paint(int bValidate)
 	UINT nSyncInterval = (bVidVSync && !EmulatorAppIsFast()) ? 1 : 0;
 	// VRR: present immediately, the display follows our own frame pacing
 	UINT nPresentFlags = (nSyncInterval == 0 && (nSwapChainFlags & FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING)) ? FBNEO_DXGI_PRESENT_ALLOW_TEARING : 0;
+	LatencyTrace::Mark(LatencyTrace::Event::DxgiConfig, nSwapEffect, nSwapBufferCount, nSwapChainFlags);
 	HRESULT hr = LatencyTrace::Present(LatencyTrace::Output::Dxgi, nSyncInterval, nPresentFlags,
 		[&]() { return pSwapChain->Present(nSyncInterval, nPresentFlags); });
 

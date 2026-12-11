@@ -425,12 +425,13 @@ static BOOL CALLBACK mouseEnumCallback(LPCDIDEVICEINSTANCE, LPVOID);
 		}
 
 		if (LatencyTrace::Recording()) {
+			const auto acquired = LatencyTrace::Clock();
 			unsigned buttons = 0;
 			for (unsigned i = 0; i < 32; i++) {
 				buttons |= unsigned(gamepad->dijs.rgbButtons[i] >> 7) << i;
 			}
 			LatencyTrace::Pad(LatencyTrace::Device::DirectInput,
-				static_cast<unsigned>(gamepad - gamepadProperties), buttons);
+				static_cast<unsigned>(gamepad - gamepadProperties), buttons, acquired);
 		}
 		// This gamepad had been successfully Read this frame
 		gamepad->readStatus = 1;

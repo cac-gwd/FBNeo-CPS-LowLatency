@@ -1100,7 +1100,11 @@ static int vidPaint(int bValidate)
 		dwBltFlags |= DDBLT_DDFX;
 	}
 
-	if (bVidVSync && !nVidFullscreen) { DtoDD->WaitForVerticalBlank(DDWAITVB_BLOCKEND, NULL); }
+	if (bVidVSync && !nVidFullscreen) {
+		const auto waitStart = LatencyTrace::Recording() ? LatencyTrace::Clock() : 0;
+		DtoDD->WaitForVerticalBlank(DDWAITVB_BLOCKEND, NULL);
+		LatencyTrace::Waited(LatencyTrace::Event::BackendWait, waitStart);
+	}
 
 	if (DtoBack != NULL) {																		// Triple bufferring
 		if (FAILED(DtoBack->Blt(&Dest, pddsDtos, &Src, DDBLT_ASYNC | dwBltFlags, DtoBltFx))) {

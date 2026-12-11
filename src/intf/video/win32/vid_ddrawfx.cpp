@@ -501,7 +501,11 @@ static int Paint(int bValidate)
 		LatencyTrace::Present(LatencyTrace::Output::DirectDrawFlip, -1, 0, [&]() { return BlitFXPrim->Flip(NULL, DDFLIP_WAIT); });
 	} else {
 		// Normal
-		if (bVidVSync && !nVidFullscreen) { BlitFXDD->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, NULL); }
+		if (bVidVSync && !nVidFullscreen) {
+			const auto waitStart = LatencyTrace::Recording() ? LatencyTrace::Clock() : 0;
+			BlitFXDD->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, NULL);
+			LatencyTrace::Waited(LatencyTrace::Event::BackendWait, waitStart);
+		}
 
 		if (LatencyTrace::Present(LatencyTrace::Output::DirectDrawBlt, -1, 0, [&]() { return BlitFXPrim->Blt(&Dest, pddsBlitFX[nUseSys], NULL, DDBLT_WAIT, NULL); }) < 0) {
 			return 1;

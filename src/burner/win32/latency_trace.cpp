@@ -21,9 +21,10 @@ const char* const Names[] = {
 	"cps_draw_start", "cps_draw_end", "video_frame_start", "video_frame_end",
 	"upload_start", "upload_end", "gpu_draw_start", "gpu_draw_end",
 	"paint_start", "paint_end", "present_start", "present_end",
-	"pace_wait", "dwm_wait", "audio_wait", "audio_buffer"
+	"pace_wait", "dwm_wait", "audio_wait", "audio_buffer",
+	"dxgi_config", "backend_wait", "probe_config", "image_probe"
 };
-static_assert(sizeof(Names) / sizeof(Names[0]) == static_cast<unsigned>(Event::AudioBuffer) + 1,
+static_assert(sizeof(Names) / sizeof(Names[0]) == static_cast<unsigned>(Event::ImageProbe) + 1,
 	"Update CSV event names along with Event");
 
 Row* rows;
@@ -37,6 +38,7 @@ bool portsSeen;
 unsigned previousPorts, readMask;
 wchar_t path[32768];
 char gameName[64];
+int probeX, probeY, probeWidth, probeHeight;
 
 Tick Now()
 {
@@ -56,6 +58,7 @@ void Record(Tick time, Event event, int a = 0, int b = 0, int c = 0)
 }
 
 bool enabled;
+bool probeEnabled;
 Stamp current;
 
 bool Start()
@@ -67,6 +70,12 @@ bool Start()
 		? GetFullPathNameW(value, _countof(path), path, NULL) : 0;
 	LARGE_INTEGER ticks;
 	if (!resolved || resolved >= _countof(path) || !QueryPerformanceFrequency(&ticks)) return false;
+	wchar_t probe[64], extra;
+	const DWORD probeSize = GetEnvironmentVariableW(L"FBNEO_LATENCY_PROBE", probe, _countof(probe));
+	if (probeSize && (probeSize >= _countof(probe) ||
+		swscanf(probe, L"%d,%d,%d,%d%c", &probeX, &probeY, &probeWidth, &probeHeight, &extra) != 4 ||
+		probeX < 0 || probeX > 32767 || probeY < 0 || probeY > 32767 ||
+		probeWidth < 1 || probeWidth > 64 || probeHeight < 1 || probeHeight > 64)) return false;
 	rows = static_cast<Row*>(VirtualAlloc(NULL, sizeof(Row) * Capacity,
 		MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
 	if (!rows) return false;
@@ -75,6 +84,7 @@ bool Start()
 	frequency = ticks.QuadPart;
 	origin = Now();
 	enabled = true;
+	probeEnabled = probeSize != 0;
 	return true;
 }
 
@@ -83,16 +93,17 @@ bool Stop()
 	if (!enabled) return true;
 	Invalidate();
 	enabled = false;
+	probeEnabled = false;
 	HANDLE file = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
 	int fd = file == INVALID_HANDLE_VALUE ? -1 : _open_osfhandle(reinterpret_cast<intptr_t>(file), _O_BINARY);
 	FILE* stream = fd < 0 ? NULL : _fdopen(fd, "wb");
 	bool ok = false;
 	if (stream) {
-		fprintf(stream, "schema,qpc_frequency,game,dropped_records\n1,%lld,%s,%u\n", frequency, gameName, lost);
-		fprintf(stream, "frame,emu_frame,event,qpc,a,b,c\n");
+		fprintf(stream, "frame,emu_frame,event,qpc,a,b,c,game\n");
+		fprintf(stream, "0,0,metadata,0,2,%lld,%u,%s\n", frequency, lost, gameName);
 		for (unsigned i = 0; i < count; ++i) {
 			const Row& row = rows[i];
-			fprintf(stream, "%u,%u,%s,%lld,%d,%d,%d\n", row.frame.id, row.frame.emu,
+			fprintf(stream, "%u,%u,%s,%lld,%d,%d,%d,\n", row.frame.id, row.frame.emu,
 				Names[static_cast<unsigned>(row.event)], row.tick, row.a, row.b, row.c);
 		}
 		ok = !ferror(stream);
@@ -156,10 +167,10 @@ void Invalidate()
 	audioWaitCount = 0;
 }
 
-void Pad(Device device, unsigned slot, unsigned buttons)
+void Pad(Device device, unsigned slot, unsigned buttons, Tick acquired)
 {
 	const unsigned kind = static_cast<unsigned>(device);
-	const Tick time = Now();
+	const Tick time = acquired ? acquired : Now();
 	Record(time, Event::DeviceSample, kind, slot, buttons);
 	if (slot >= 64) return;
 	auto& state = pads[kind - 1][slot];
@@ -186,6 +197,23 @@ bool FirstRead(unsigned slot)
 	if (readMask & bit) return false;
 	readMask |= bit;
 	return true;
+}
+
+void Probe(const unsigned char* pixels, int pitch, int bpp, int width, int height)
+{
+	if (bpp < 2 || bpp > 4 || pitch <= 0 || probeX > width - probeWidth ||
+		probeY > height - probeHeight || probeX + probeWidth > pitch / bpp) return;
+
+	// Hash a bounded region of the CPU framebuffer before upload.
+	unsigned long long hash = 14695981039346656037ull;
+	for (int y = 0; y < probeHeight; ++y) {
+		const auto* line = pixels + (probeY + y) * pitch + probeX * bpp;
+		for (int x = 0; x < probeWidth * bpp; ++x) {
+			hash = (hash ^ line[x]) * 1099511628211ull;
+		}
+	}
+	Add(Event::ProbeConfig, probeX | (probeY << 16), probeWidth | (probeHeight << 16), bpp);
+	Add(Event::ImageProbe, static_cast<int>(hash & 0xffffffff), static_cast<int>(hash >> 32));
 }
 
 void AudioState(int backend, int used, int capacity)
@@ -227,6 +255,10 @@ bool SelfTest()
 	Mark(Event::EmulationStart);
 	Ports(1);
 	Mark(Event::CpsRead, 0, 254, 150);
+	if (probeEnabled) {
+		const unsigned char pixels[] = {0, 7, 8, 9};
+		Probe(pixels, 4, 2, 2, 1);
+	}
 	Mark(Event::EmulationEnd);
 	EndFrame(FrameOutcome::Ready);
 	BeginPaint();

@@ -10,7 +10,8 @@ enum class Event {
 	CpsDrawStart, CpsDrawEnd, VideoFrameStart, VideoFrameEnd,
 	UploadStart, UploadEnd, GpuDrawStart, GpuDrawEnd,
 	PaintStart, PaintEnd, PresentStart, PresentEnd,
-	PaceWait, DwmWait, AudioWait, AudioBuffer
+	PaceWait, DwmWait, AudioWait, AudioBuffer,
+	DxgiConfig, BackendWait, ProbeConfig, ImageProbe
 };
 enum class Output { Dxgi = 1, D3d9, DirectDrawFlip, DirectDrawBlt };
 enum class Device { XInput = 1, DirectInput };
@@ -18,6 +19,7 @@ enum class FrameOutcome { Ready, Skipped, VideoFailed, Unpresented };
 struct Stamp { unsigned id, emu; };
 
 extern bool enabled;
+extern bool probeEnabled;
 extern Stamp current;
 bool Start();
 bool Stop();
@@ -29,9 +31,10 @@ void EndFrame(FrameOutcome outcome);
 void BeginPaint();
 void EndPaint();
 void Invalidate();
-void Pad(Device device, unsigned slot, unsigned buttons);
+void Pad(Device device, unsigned slot, unsigned buttons, Tick acquired = 0);
 void Ports(unsigned packed);
 bool FirstRead(unsigned slot);
+void Probe(const unsigned char* pixels, int pitch, int bpp, int width, int height);
 void AudioState(int backend, int used, int capacity);
 void AudioWaited(Tick start);
 void Waited(Event event, Tick start);

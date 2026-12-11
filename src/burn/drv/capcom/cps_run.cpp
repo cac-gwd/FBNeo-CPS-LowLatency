@@ -1,5 +1,8 @@
 // CPS - Run
 #include "cps.h"
+#if defined(BUILD_WIN32)
+#include "latency_trace.h"
+#endif
 #include "burn_ost.h"
 
 // CPS2
@@ -509,6 +512,13 @@ INT32 Cps2Frame()
 	CpsObjGet();
 	if (pBurnDraw) {
 		CpsDraw();
+#if defined(BUILD_WIN32)
+		if (LatencyTrace::probeEnabled && LatencyTrace::Recording()) {
+			INT32 width, height;
+			BurnDrvGetVisibleSize(&width, &height);
+			LatencyTrace::Probe(pBurnDraw, nBurnPitch, nBurnBpp, width, height);
+		}
+#endif
 	}
 
 	nCpsCyclesExtra = SekTotalCycles() - nCpsCycles;
