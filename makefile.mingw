@@ -517,6 +517,13 @@ all:	$(NAME).exe
 
 endif
 
+# Keep instrumentation hooks in sync even in SKIPDEPEND release builds.
+ifeq ($(MAKELEVEL),1)
+latency_trace.o burn.o cps_draw.o cps_run.o cps_rw.o drv.o main.o run.o \
+inp_dinput.o inp_xinput.o aud_dsound3.o aud_wasapi.o aud_xaudio2.o \
+vid_d3d11.o vid_ddraw.o vid_ddrawfx.o vid_directx9.o: $(srcdir)burner/win32/latency_trace.h
+endif
+
 #
 #
 #	Rule for linking the executable

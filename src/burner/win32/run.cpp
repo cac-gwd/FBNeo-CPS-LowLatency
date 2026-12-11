@@ -546,8 +546,7 @@ int RunFrame(int bDraw, int bPause)
 			DisplayFPS(++nFramesPresented, false);	// time it at the present, like RivaTuner etc.
 		}
 
-		if (!nVidFullscreen && bVidDWMSync)     // Sync to DWM (Win7+, windowed)
-		{
+		if (!nVidFullscreen && bVidDWMSync) {   // Sync to DWM (Win7+, windowed)
 			const Tick waitStart = Recording() ? Clock() : 0;
 			SuperWaitVBlank();
 			Waited(Event::DwmWait, waitStart);
@@ -583,7 +582,8 @@ int RunFrame(int bDraw, int bPause)
 			(BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_CAPCOM_CPS2) {
 			BeginFrame(nCurrentFrame, BurnDrvGetTextA(DRV_NAME));
 			const int videoFlags = (bVidVSync ? 1 : 0) | (bVidDWMSync ? 2 : 0) |
-				(bVidVRR ? 4 : 0) | (bVidTripleBuffer ? 8 : 0);
+				(bVidVRR ? 4 : 0) | (bVidTripleBuffer ? 8 : 0) |
+				(bVidDX9WinFullscreen ? 16 : 0) | (bForce60Hz ? 32 : 0);
 			Mark(Event::VideoConfig, nVidSelect, nVidFullscreen, videoFlags);
 			Mark(Event::AudioConfig, bAudPlaying ? static_cast<int>(nAudSelect) : -1, nBurnSoundRate, nAudSegCount);
 			Mark(Event::RunConfig, nAppVirtualFps, bAlwaysDrawFrames != 0, nInputSelect);
