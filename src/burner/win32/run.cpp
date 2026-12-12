@@ -525,7 +525,13 @@ static void RunPacePresent()
 	nPaceNext += nPeriod;
 }
 
-static bool RunPresentSameFrame()
+static bool RunPresentOptIn(const wchar_t* option)
+{
+	wchar_t value[2] = {};
+	return GetEnvironmentVariableW(option, value, 2) == 1 && value[0] == L'1';
+}
+
+static bool RunPresentSameFrame(int hardware)
 {
 	enum class PresentOrder { Legacy, SameFrameWindowed, SameFrameWithBorderless };
 	static const PresentOrder requested = [] {
@@ -536,9 +542,20 @@ static bool RunPresentSameFrame()
 	}();
 	const bool eligibleWindow = !nVidFullscreen ||
 		(requested == PresentOrder::SameFrameWithBorderless && bVidDX9WinFullscreen);
-	return requested != PresentOrder::Legacy && nVidSelect == 5 && eligibleWindow && !bVidVSync && !bVidDWMSync && !bVidVRR &&
-		!bRunAhead && !bAppDoFast && !kNetGame && !nReplayStatus &&
-		(BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_CAPCOM_CPS2;
+	if (requested == PresentOrder::Legacy || nVidSelect != 5 || !eligibleWindow || bVidVSync || bVidDWMSync || bVidVRR ||
+		bRunAhead || bAppDoFast || kNetGame || nReplayStatus) return false;
+
+	if (hardware == HARDWARE_CAPCOM_CPS2) return true;
+
+	if (hardware == HARDWARE_CAPCOM_CPS1) {
+		static const bool cps1Requested = RunPresentOptIn(L"FBNEO_D3D11_CPS1_SAME_RUN_PRESENT");
+		return cps1Requested;
+	}
+	if (hardware == HARDWARE_CAPCOM_CPS3) {
+		static const bool cps3Requested = RunPresentOptIn(L"FBNEO_D3D11_CPS3_SAME_RUN_PRESENT");
+		return cps3Requested;
+	}
+	return false;
 }
 
 static void RunPaintFrame()
@@ -592,7 +609,8 @@ int RunFrame(int bDraw, int bPause)
 		return 1;
 	}
 
-	const bool sameFrame = RunPresentSameFrame();
+	const int hardware = BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK;
+	const bool sameFrame = RunPresentSameFrame(hardware);
 	if (bPause) {
 		GetInput(false);						// Update burner inputs, but not game inputs
 		if (bPause != bPrevPause) {
@@ -608,7 +626,7 @@ int RunFrame(int bDraw, int bPause)
 		nCurrentFrame++;
 
 		if (enabled && !bRunAhead && !bAppDoFast && !kNetGame && !nReplayStatus &&
-			(BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_CAPCOM_CPS2) {
+			(hardware == HARDWARE_CAPCOM_CPS1 || hardware == HARDWARE_CAPCOM_CPS2 || hardware == HARDWARE_CAPCOM_CPS3)) {
 			BeginFrame(nCurrentFrame, BurnDrvGetTextA(DRV_NAME));
 			MarkAt(paceEnd, Event::PaceEnd);
 			const int videoFlags = (bVidVSync ? 1 : 0) | (bVidDWMSync ? 2 : 0) |

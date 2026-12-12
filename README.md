@@ -1,3 +1,7 @@
+# FBNeo CPS Low Latency for Windows
+
+[Japanese guide](cps-low-latency/README-ja.md) | [Windows x64 download](https://github.com/cac-gwd/FBNeo-CPS-LowLatency/releases)
+
 # FinalBurn Neo
 Official Forum: https://neo-source.com
 
