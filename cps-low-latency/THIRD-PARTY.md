@@ -12,3 +12,11 @@ FBNeo CPS Low Latency for Windows is an independent, non-commercial modification
 - PlutoSVG and PlutoVG by Samuel Ugochukwu. Portions of this software are copyright © 2000–2014 The FreeType Project (www.freetype.org). All rights reserved. See plutosvg-FTL.TXT and plutosvg-components.txt. See libraries.txt for Lua BitOp, MiniZip and librashader headers. No external shader DLL bundled.
 - MinGW-w64, GCC runtime exception and Windows system APIs. See licenses/ and original source headers. No DirectX SDK archive or header pack supplied.
 - 原版の著作権表示は全文を保持しています。上流の全システムがこの版で使えるわけではありません。非営利限定で、改変を公開し、再配布時は対応ソース・表示・免責を保持してください。
+
+## Provenance / 出典
+
+The CPS QSound HLE code was contributed by Ian Karlsson to [FBNeo](https://github.com/finalburnneo/FBNeo/commit/ecc9076f61). The six coefficient tables correspond to [ValleyBell and Ian Karlsson's implementation](https://github.com/ValleyBell/qsound-hle/tree/68e63be325ddce6288adc3f571a4647f634046fb). Copyright (c) 2018, ValleyBell, Ian Karlsson. See licenses/QSound-BSD-3-Clause.txt. This fork restores gain after loading a state and adds diagnostics. It does not include the manufacturer's DSP ROM.
+
+The unchanged [FBNeo UI resources](https://github.com/finalburnneo/FBNeo/tree/ee9f71ba88c8597d7defd566babc321761bba740/src/burner/resource) are distributed with this derivative under the FBNeo terms for original material (Team FB Neo, including contributions from JacKc, MCa, dink, taoenwen and tmaul). The upstream marks identify the underlying emulator. This build is independent.
+
+QSoundの係数表は上記実装に対応し、BSD 3条項の原文を同梱しています。メーカーのDSP ROMは含みません。画面素材は上流の原版を保持し、FBNeoの許諾に基づき改変版の一部として使用しています。

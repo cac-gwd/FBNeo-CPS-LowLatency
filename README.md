@@ -7,6 +7,8 @@
 
 An independent modification of FinalBurn Neo focused on offline CPS fighting games. Team FB Neo did not publish or endorse this build. No game ROMs, manufacturer BIOS images, CHDs or personal settings are supplied. No replacement firmware is included. Use only game files you have the right to use.
 
+This unofficial Windows x64 edition aims to reduce input latency. Non-CPS arcade boards and consoles in the previous preview are no longer included. Use a keyboard, gamepad or arcade stick, play local two-player games where supported, and save or load states. Online play is unavailable. When upgrading, extract into a new folder and keep your previous installation separate.
+
 ## Play
 
 1. On Windows 11 x64, download the **Windows x64 ZIP** and extract the entire folder to a short writable path. The source archive is for developers. Windows PowerShell 5.1, .NET Framework, graphics and sound drivers are required. No Python or MSYS2 is needed to play.
@@ -53,6 +55,6 @@ Extract into a **new folder**. Back up your old config, mappings and saves. Keep
 
 ## Build and legal
 
-Use the matching full source ZIP. In a clean MSYS2 MINGW64 shell install make, perl and mingw-w64-x86_64-gcc. Run `make -j4 mingw BUILD_X64_EXE=1 SKIPDEPEND=1 RELEASEBUILD=1` from the source root. Use a fresh tree when headers change. Place fbneo64.exe next to the files from cps-low-latency, plus the unmodified src/license.txt. See BUILD.txt for the corresponding revision and checksum.
+Use the matching full source ZIP. In a clean MSYS2 MINGW64 shell install make, perl and mingw-w64-x86_64-gcc. Run `make -j4 mingw BUILD_X64_EXE=1 SKIPDEPEND=1 RELEASEBUILD=1` from the source root. Use a fresh tree when headers change. Place fbneo64.exe next to the files from cps-low-latency, plus the unmodified src/license.txt. In the player ZIP see BUILD.txt for the corresponding revision and checksum.
 
 Non-commercial use only. No fundraising for this derivative. Preserve the full license, credits and applicable notices, publish modifications and supply the complete corresponding source with any redistribution. See license.txt (src/license.txt in source), [THIRD-PARTY.md](cps-low-latency/THIRD-PARTY.md) and licenses/. Credits include Team FB Neo, Dave, Nicola Salmoria, MAME contributors, Karl Stenerud and the component authors listed there.
