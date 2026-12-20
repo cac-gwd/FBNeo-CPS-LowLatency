@@ -35,10 +35,6 @@ static const HotkeyDef HotkeyDefs[] = {
 	{ _T("FastForwardToggle"),	_T("Game"),		_T("Fast forward (toggle)"),				0,							HOTKEY_ACT_FFWD_TOGGLE,		{ HK(VK_F1, S),				0 },					{ 0, 0 } },
 	{ _T("Rewind"),				_T("Game"),		_T("Rewind (hold)"),						0,							HOTKEY_ACT_REWIND,			{ HK(VK_PRIOR, 0),			0 },					{ 0, 0 } },
 	{ _T("RomDataManager"),		_T("Game"),		_T("Open RomData manager"),					MENU_ROMDATA_MANAGER,		HOTKEY_ACT_NONE,			{ HK('R', C),				0 },					{ 0, 0 } },
-	{ _T("StartNeoGeoMVS"),		_T("Game"),		_T("Start Neo Geo Multi-slot"),				MENU_START_NEOGEO_MVS,		HOTKEY_ACT_NONE,			{ HK(VK_F6, C),				0 },					{ 0, 0 } },
-	{ _T("StartNeoGeoCD"),		_T("Game"),		_T("Start Neo Geo CDZ"),					MENU_START_NEOGEO_CD,		HOTKEY_ACT_NONE,			{ HK(VK_F6, C | S),			0 },					{ 0, 0 } },
-	{ _T("CDImageLibrary"),		_T("Game"),		_T("CD image library"),						MENU_LOAD_NEOCD,			HOTKEY_ACT_NONE,			{ HK(VK_F8, C),				0 },					{ 0, 0 } },
-	{ _T("SelectCDImage"),		_T("Game"),		_T("Select CD image"),						MENU_CDIMAGE,				HOTKEY_ACT_NONE,			{ HK(VK_F12, C | S),		0 },					{ 0, 0 } },
 
 	// Input
 	{ _T("MapInputs"),			_T("Input"),	_T("Map game inputs"),						MENU_INPUT,					HOTKEY_ACT_NONE,			{ HK(VK_F5, 0),				0 },					{ 0, 0 } },
@@ -55,9 +51,6 @@ static const HotkeyDef HotkeyDefs[] = {
 	{ _T("StateSaveDialog"),	_T("States"),	_T("Save state..."),						MENU_STATE_SAVE_DIALOG,		HOTKEY_ACT_NONE,			{ HK(VK_F10, C),			0 },					{ 0, 0 } },
 
 	// Memory card
-	{ _T("MemcardToggle"),		_T("Memcard"),	_T("Insert / eject memory card"),			MENU_MEMCARD_TOGGLE,		HOTKEY_ACT_NONE,			{ HK(VK_F7, 0),				0 },					{ MENU_MEMCARD_INSERT, MENU_MEMCARD_EJECT } },
-	{ _T("MemcardCreate"),		_T("Memcard"),	_T("Create new memory card"),				MENU_MEMCARD_CREATE,		HOTKEY_ACT_NONE,			{ HK(VK_F7, C | S),			0 },					{ 0, 0 } },
-	{ _T("MemcardSelect"),		_T("Memcard"),	_T("Select memory card"),					MENU_MEMCARD_SELECT,		HOTKEY_ACT_NONE,			{ HK(VK_F7, C),				0 },					{ 0, 0 } },
 
 	// Video / display
 	{ _T("FullScreen"),			_T("Video"),	_T("Toggle fullscreen mode"),				MENU_FULL,					HOTKEY_ACT_NONE,			{ HK(VK_RETURN, A),			0 },					{ 0, 0 } },
@@ -98,8 +91,6 @@ static const HotkeyDef HotkeyDefs[] = {
 	{ _T("LuaStop"),			_T("Lua"),		_T("Stop Lua script"),						0,							HOTKEY_ACT_LUA_STOP,		{ HK('P', A),				0 },					{ 0, 0 } },
 	{ _T("LuaBrowse"),			_T("Lua"),		_T("Browse for Lua script"),				0,							HOTKEY_ACT_LUA_BROWSE,		{ HK('B', A),				0 },					{ 0, 0 } },
 
-	// Netplay
-	{ _T("NetplayChat"),		_T("Netplay"),	_T("Open chat (netplay)"),					0,							HOTKEY_ACT_NETPLAY_CHAT,	{ HK(VK_OEM_2, 0),			0 },					{ 0, 0 } },
 };
 
 #undef S

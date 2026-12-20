@@ -861,7 +861,7 @@ static HFONT TinyMsgFont = NULL;
 sMsgStruct VidSJoystickMsg = { _T(""), 0, 0, 0, 0 };
 static HFONT JoystickMsgFont = NULL;
 
-static unsigned char nStatusSymbols[4] = {0x3B, 0xC2, 0x3D, 0x34}; //"pause", "record", "kaillera" and "play" in font Webdings, respectivelly
+static unsigned char nStatusSymbols[4] = {0x3B, 0xC2, 0x3D, 0x34}; //"pause", "record", "legacy" and "play" in font Webdings, respectivelly
 static HFONT StatusFont = NULL;
 static HFONT StatusFontTiny = NULL;
 
@@ -1028,10 +1028,10 @@ static OSDSurface* pJoystickMsgSurf = NULL;
 static int nStatus = 0;
 static int nPrevStatus = -1;
 
-int nVidSDisplayStatus = 1;								// 1 = display pause/record/replay/kaillera icons in the upper right corner of the display
+int nVidSDisplayStatus = 1;								// 1 = display pause/record/replay/legacy icons in the upper right corner of the display
 
-int nMaxChatFontSize = 36;								// Maximum size of the font used for the Kaillera chat function (1280x960 or higher)
-int nMinChatFontSize = 12;								// Minimum size of the font used for the Kaillera chat function (arcade resolution)
+int nMaxChatFontSize = 36;								// Maximum size of the font used for the legacy chat function (1280x960 or higher)
+int nMinChatFontSize = 12;								// Minimum size of the font used for the legacy chat function (arcade resolution)
 
 static int nZoom;										// & 1: zoom X, & 2: zoom Y
 

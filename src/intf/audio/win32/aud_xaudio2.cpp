@@ -156,7 +156,7 @@ static int XAudio2Check()
 
 static int XAudio2EffectInit()
 {
-	HRESULT hr = XAudio2CreateReverb(&pXAPO);
+	HRESULT hr = CreateAudioReverb(&pXAPO);
 	if (FAILED(hr)) {
 		return 1;
 	}

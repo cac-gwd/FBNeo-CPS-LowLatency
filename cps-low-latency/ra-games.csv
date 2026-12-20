@@ -1,0 +1,18 @@
+﻿Id,Title,Board,Revision,Depth,Parent,Reason,ReasonEN
+sf2j,ストリートファイターII,CPS1,911210 B-13,2,sf2,2Fで予測画像の差は5264組中0件。,"All 5,264 predicted frames matched at 2F."
+sf2cejc,ストリートファイターII ダッシュ,CPS1,920803,2,sf2ce,2Fで予測画像の差は5264組中0件。,"All 5,264 predicted frames matched at 2F."
+sf2hfj,ストリートファイターII ダッシュターボ,CPS1,921209,2,sf2hf,2Fの差は4652組中3件。いずれも背景のスクロールで各1枚。,"At 2F, 3 of 4,652 frames differed. Each was a single frame of background scrolling."
+ssf2j,スーパーストリートファイターII,CPS2,931005,2,ssf2,2Fの操作別試験と連続試験で予測画像が一致。,"At 2F, all predicted frames matched in action tests and continuous play."
+ssf2xj,スーパーストリートファイターII X,CPS2,940311,2,ssf2t,2Fの差はKO後とリザルト画面で各1枚。,"At 2F, one frame differed after a KO and one on the results screen."
+hsf2j,ハイパーストリートファイターII,CPS2,040202,2,hsf2,2Fで5048組中1件の差は床の模様に限定。,"At 2F, the only difference in 5,048 frames was a floor pattern."
+sfzj,ストリートファイターZERO,CPS2,950727,0,sfa,1Fでも体力や得点表示に差が出るため表示の正確さを優先。,"Even at 1F, health and score displays differed. Use 0F for accuracy."
+sfz2j,ストリートファイターZERO2,CPS2,960430,1,sfa2,2Fでゲージ表示に差が出たため1Fを推奨。,"At 2F, the gauge display differed. We recommend 1F."
+sfz3j,ストリートファイターZERO3,CPS2,980904,1,sfa3,2Fで被弾時の点滅に差が出たため1Fを推奨。,"At 2F, the flash when taking a hit differed. We recommend 1F."
+vampj,ヴァンパイア,CPS2,940705,2,dstlk,2Fで5114組の予測画像が一致。,"All 5,114 predicted frames matched at 2F."
+vhuntj,ヴァンパイア ハンター,CPS2,950316,1,nwarr,2Fで予測画像に1件の差。1Fでは5547組が一致。,"One frame differed at 2F. All 5,547 frames matched at 1F."
+vsavj,ヴァンパイア セイヴァー,CPS2,970519,1,vsav,2Fで輪郭色やゲージに差があり、1Fでは予測画像が一致。,Outline colors and gauges differed at 2F. All predicted frames matched at 1F.
+vsav2,ヴァンパイア セイヴァー2,CPS2,970913,1,vsav2,2Fで発動演出と点滅表示に差が出たため1Fを推奨。,Activation effects and flashes differed at 2F. We recommend 1F.
+vhunt2,ヴァンパイア ハンター2,CPS2,970929,1,vhunt2,2Fで発動演出と点滅表示に差が出たため1Fを推奨。,Activation effects and flashes differed at 2F. We recommend 1F.
+sfiiij,ストリートファイターIII NEW GENERATION,CPS3,970204,1,sfiii,連続試験で1Fは床や背景の差が8件。2Fでは20件に増加。,"In continuous play, 8 frames differed on the floor or background at 1F. At 2F, 20 frames differed."
+sfiii2j,ストリートファイターIII 2nd IMPACT,CPS3,970930,1,sfiii2,2Fでスーパーアーツゲージに1枚の差。1Fは一致。,One Super Art gauge frame differed at 2F. All frames matched at 1F.
+sfiii3nr1,ストリートファイターIII 3rd STRIKE,CPS3,990512 NO CD,1,sfiii3,2Fで被弾時の体力・得点・ゲージに差があり、防御試験でも2件の差。,"At 2F, health, score and meter displays differed on hits. Defense tests also found two differences."

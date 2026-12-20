@@ -1,5 +1,6 @@
 // Screen Window
 #include "burner.h"
+#include "ra_profiles.h" // CPS1/2/3
 #include "pcecdlist.h"
 #include "segacdlist.h"
 #include <process.h>
@@ -266,7 +267,6 @@ int bAutoPause = 1;
 
 bool bMenuEnabled = true;
 bool bHasFocus = false;
-int bKailleraServerDialogActive = 0;
 
 int nSavestateSlot = 1;
 
@@ -424,101 +424,6 @@ void SetPauseMode(bool bPause)
 	}
 }
 
-char* DecorateKailleraGameName(UINT32 nBurnDrv)
-{
-	char szFullName[256];
-	static char szKailleraName[256];
-	UINT32 nOldBurnDrv = nBurnDrvActive;
-
-	nBurnDrvActive = nBurnDrv;
-
-	const char* s1 = "", * s2 = "";
-
-	s1 = BurnDrvGetTextA(DRV_FULLNAME);
-	s2 = BurnDrvGetTextA(DRV_NAME);
-
-	UINT32 nLen = 127 - (strlen(" - ") + strlen(s2)) - 1;
-	strncpy(szFullName, s1, nLen);
-	szFullName[nLen] = '\0'; // must manually terminate string when strncpy() less characters than length of source
-	s1 = szFullName;
-
-	snprintf(szKailleraName, sizeof(szKailleraName), "%s - %s", s1, s2);
-
-	nBurnDrvActive = nOldBurnDrv;
-	return szKailleraName;
-}
-
-static char* CreateKailleraList()
-{
-	unsigned int nOldDrvSelect = nBurnDrvActive;
-	int nSize = 256 * 1024;
-	char* pList = (char*)malloc(nSize);
-	char* pName = pList;
-
-	if (pList == NULL) {
-		return NULL;
-	}
-
-	// Add chat option to the gamelist
-	pName += sprintf(pName, "* Chat only");
-	pName++;
-
-	// Put games in the Favorites list at the top of the list.
-	{ // (don't check avOk, this should work even if romlist isn't scanned! -dink)
-		LoadFavorites();
-
-		for (nBurnDrvActive = 0; nBurnDrvActive < nBurnDrvCount; nBurnDrvActive++) {
-			if (CheckFavorites(BurnDrvGetTextA(DRV_NAME)) != -1) {
-				char* szDecoratedName = DecorateKailleraGameName(nBurnDrvActive);
-
-				if (pName + strlen(szDecoratedName) >= pList + nSize) {
-					char* pNewList;
-					nSize <<= 1;
-					pNewList = (char*)realloc(pList, nSize);
-					if (pNewList == NULL) {
-						return NULL;
-					}
-					pName -= (INT_PTR)pList;
-					pList = pNewList;
-					pName += (INT_PTR)pList;
-				}
-				pName += sprintf(pName, "%s", szDecoratedName);
-				pName++;
-			}
-		}
-	}
-
-	if (avOk) {
-		// Add all the driver names to the list
-		for (nBurnDrvActive = 0; nBurnDrvActive < nBurnDrvCount; nBurnDrvActive++) {
-			if(BurnDrvGetFlags() & BDF_GAME_WORKING && gameAv[nBurnDrvActive]) {
-				char* szDecoratedName = DecorateKailleraGameName(nBurnDrvActive);
-
-				if (pName + strlen(szDecoratedName) >= pList + nSize) {
-					char* pNewList;
-					nSize <<= 1;
-					pNewList = (char*)realloc(pList, nSize);
-					if (pNewList == NULL) {
-						return NULL;
-					}
-					pName -= (INT_PTR)pList; // this pointer-math is OK, don't worry.
-					pList = pNewList;
-					pName += (INT_PTR)pList;
-				}
-				pName += sprintf(pName, "%s", szDecoratedName);
-				pName++;
-			}
-		}
-	}
-
-	*pName = '\0';
-	pName++;
-
-	nBurnDrvActive = nOldDrvSelect;
-
-	return pList;
-}
-
 void DeActivateChat()
 {
 	bEditActive = false;
@@ -556,114 +461,6 @@ INT32 is_netgame_or_recording() // returns: 1 = netgame, 2 = recording/playback
 	return (kNetGame | (movieFlags & (1<<1))); // netgame or recording from power_on
 }
 
-static int WINAPI gameCallback(char* game, int player, int numplayers)
-{
-#if 0
-	// we can't run emu-stuffs from new thread, especially while a game might
-	// be running.  or else -- trust.  explosions be lurking!
-#endif
-
-	strncpy(k_game_str, game, sizeof(k_game_str)-1);
-
-	k_player_id = player;
-	k_numplayers = numplayers;
-//	bprintf(0, _T("end GameCallback() -> trigger kaillera game in main loop!\n"));
-	k_bLoadNetgame = 1;
-
-	while (kNetGame == 0) {
-		// wait for message loop to pick up and initiate netplay loading
-		Sleep(1);
-	}
-
-	while (kNetGame) {
-		// now we wait here, to give kaillera client a thread to kill
-		// or we exit if the game is dropped or ends naturally.
-		Sleep(1000);
-	}
-
-	return 0;
-}
-
-static void WINAPI kChatCallback(char* nick, char* text)
-{
-	TCHAR szTemp[128];
-	_sntprintf(szTemp, 128, _T("%.32hs "), nick);
-	VidSAddChatMsg(szTemp, 0xBFBFFF, ANSIToTCHAR(text, NULL, 0), 0x7F7FFF);
-}
-
-static void WINAPI kDropCallback(char *nick, int playernb)
-{
-	TCHAR szTemp[128];
-	_sntprintf(szTemp, 128, FBALoadStringEx(hAppInst, IDS_NETPLAY_DROP, true), playernb, nick);
-	VidSAddChatMsg(szTemp, 0xFFFFFF, NULL, 0);
-}
-
-static char* kaillera_gameList = NULL;
-
-static unsigned __stdcall DoKailleraServerSelectThread(void *arg)
-{
-	bKailleraServerDialogActive = 1;
-	Kaillera_Select_Server_Dialog(NULL);
-	bKailleraServerDialogActive = 0;
-
-	// clean up
-	if (kaillera_gameList) {
-		free(kaillera_gameList);
-		kaillera_gameList = NULL;
-	}
-
-	End_Network();
-
-	k_bLoadNetgame = 2; // signal menu update
-
-	return 0;
-}
-
-static void KailleraServerSelect()
-{
-	HANDLE hThread = NULL;
-	unsigned ThreadID = 0;
-
-	bKailleraServerDialogActive = 0;
-
-	hThread = (HANDLE)_beginthreadex(NULL, 0, DoKailleraServerSelectThread, (void*)NULL, 0, &ThreadID);
-
-	while (bKailleraServerDialogActive == 0) { // wait for thread to start :)
-		Sleep(1);
-	}
-}
-
-
-static void DoNetGame()
-{
-	kailleraInfos ki;
-	char tmpver[128];
-
-	if(bDrvOkay) {
-		DrvExit();
-		ScrnTitle();
-	}
-	MenuEnableItems();
-
-#ifdef _UNICODE
-	_snprintf(tmpver, 128, APP_TITLE " v%.20ls", szAppBurnVer);
-#else
-	_snprintf(tmpver, 128, APP_TITLE " v%.20s", szAppBurnVer);
-#endif
-
-	kaillera_gameList = CreateKailleraList();
-
-	ki.appName = tmpver;
-	ki.gameList = kaillera_gameList;
-	ki.gameCallback = &gameCallback;
-	ki.chatReceivedCallback = &kChatCallback;
-	ki.clientDroppedCallback = &kDropCallback;
-	ki.moreInfosCallback = NULL;
-
-	Kaillera_Set_Infos(&ki);
-
-	KailleraServerSelect();
-}
 
 static int CreateDatfileWindows(int bType)
 {
@@ -1584,11 +1381,6 @@ static void QuitGame()
 		AviStop();
 #endif
 		DrvExit();
-		if (kNetGame) {
-			kNetGame = 0;
-			Kaillera_End_Game();
-			DeActivateChat();
-		}
 		bCheatsAllowed = true;
 
 		ScrnSize();
@@ -2223,36 +2015,6 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 			break;
 		}
 
-		case MENU_STARTNET:
-			if (bKailleraServerDialogActive) {
-				// Kaillera server dialog already open!
-				break;
-			}
-			if (Init_Network()) {
-				MessageBox(hScrnWnd, FBALoadStringEx(hAppInst, IDS_ERR_NO_NETPLAYDLL, true), FBALoadStringEx(hAppInst, IDS_ERR_ERROR, true), MB_OK);
-				break;
-			}
-#ifdef BUILD_A68K
-			if (bBurnUseASMCPUEmulation) {
-				FBAPopupAddText(PUF_TEXT_DEFAULT, _T("Please uncheck \"Misc -> Options -> Use Assembly MC68000 Core\" before starting a netgame!"));
-				FBAPopupDisplay(PUF_TYPE_ERROR);
-				break;
-			}
-#endif
-			if (!kNetGame) {
-				InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
-				AudBlankSound();
-				SplashDestroy(1);
-				StopReplay();
-#ifdef INCLUDE_AVI_RECORDING
-				AviStop();
-#endif
-				DrvExit();
-				DoNetGame();
-				MenuEnableItems();
-				InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
-			}
-			break;
 
 		case MENU_STARTREPLAY:
 			if (UseDialogs()) {
@@ -2311,11 +2073,6 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 #ifdef INCLUDE_AVI_RECORDING
 			AviStop();
 #endif
-			if (kNetGame) {
-				kNetGame = 0;
-				Kaillera_End_Game();
-				DeActivateChat();
-			}
 			PostQuitMessage(0);
 			return;
 
@@ -3264,7 +3021,7 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 			break;
 
 		case MENU_RUNAHEAD:
-			bRunAhead = !bRunAhead;
+			RaProfiles::choose(hScrnWnd); // Includes opted-in Japanese SFIII sets.
 			break;
 
 		case MENU_AUD_PLUGIN_1:

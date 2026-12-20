@@ -14,6 +14,9 @@
 #include <stddef.h>
 #include <string.h>	// for memset
 #include "cps.h"
+#if defined(BUILD_WIN32)
+#include "latency_trace.h"
+#endif
 
 static const INT32 nQscClock = 60000000;
 static const INT32 nQscClockDivider = 2496;
@@ -791,6 +794,17 @@ INT32 QscScan(INT32 nAction, INT32 bScanHistory)
 void QscNewFrame()
 {
 	nPos = 0;
+#if defined(BUILD_WIN32)
+	if (!bBurnRunAheadFrame && LatencyTrace::Recording() && getenv("FBNEO_TEST_PCM")) {
+		FILE* fp = fopen("qsound.bin","ab");
+		if (fp) {
+			fwrite(&chip, sizeof(chip), 1, fp);
+			fwrite(&nDelta, sizeof(nDelta), 1, fp);
+			fwrite(interpolate_buffer,sizeof(interpolate_buffer),1,fp);
+			fclose(fp);
+		}
+	}
+#endif
 }
 
 static inline void QscSyncQsnd()

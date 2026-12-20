@@ -1,4 +1,5 @@
 // Run module
+#include <vector>
 #include "burner.h"
 #include "latency_trace.h"
 
@@ -14,7 +15,7 @@ static bool bShowFPS = false;
 static bool bMute = false;
 static int nOldAudVolume;
 
-int kNetGame = 0;							// Non-zero if Kaillera is being used
+int kNetGame = 0;
 
 #ifdef FBNEO_DEBUG
 int counter;								// General purpose variable used when debugging
@@ -531,6 +532,16 @@ static bool RunPresentOptIn(const wchar_t* option)
 	return GetEnvironmentVariableW(option, value, 2) == 1 && value[0] == L'1';
 }
 
+#include "ra_extra.h"
+
+static int Cps2RunAheadDepth(int hardware)
+{
+	if ((hardware != HARDWARE_CAPCOM_CPS2 && !ExtraRunAhead(hardware)) || !bRunAhead || bAppDoFast || kNetGame || nReplayStatus ||
+		(BurnDrvGetFlags() & BDF_RUNAHEAD_DISABLED)) return 0;
+
+	return bRunAhead == 2 ? 2 : 1;
+}
+
 static bool RunPresentSameFrame(int hardware)
 {
 	enum class PresentOrder { Legacy, SameFrameWindowed, SameFrameWithBorderless };
@@ -543,7 +554,7 @@ static bool RunPresentSameFrame(int hardware)
 	const bool eligibleWindow = !nVidFullscreen ||
 		(requested == PresentOrder::SameFrameWithBorderless && bVidDX9WinFullscreen);
 	if (requested == PresentOrder::Legacy || nVidSelect != 5 || !eligibleWindow || bVidVSync || bVidDWMSync || bVidVRR ||
-		bRunAhead || bAppDoFast || kNetGame || nReplayStatus) return false;
+		(bRunAhead && hardware != HARDWARE_CAPCOM_CPS2 && !ExtraRunAhead(hardware)) || bAppDoFast || kNetGame || nReplayStatus) return false;
 
 	if (hardware == HARDWARE_CAPCOM_CPS2) return true;
 
@@ -576,6 +587,80 @@ static void RunPaintFrame()
 	}
 }
 
+// Drive only the explicit CPS2 test runs. Normal play never changes the mapped inputs here.
+class Cps2FrameTest {
+	struct Step { unsigned frame, mask; };
+	std::vector<Step> steps;
+	unsigned frame = 0;
+	unsigned stop = 0;
+	size_t next = 0;
+	TCHAR result[MAX_PATH] = {};
+	TCHAR anchor[MAX_PATH] = {};
+	bool restoreAfterFrame = false;
+	bool initialized = false;
+public:
+	void Input()
+	{
+		if (!initialized) {
+			initialized = true;
+			TCHAR plan[MAX_PATH] = {};
+			DWORD length = GetEnvironmentVariable(_T("FBNEO_CPS2_TEST_PLAN"), plan, _countof(plan));
+			if (!length) length = GetEnvironmentVariable(_T("FBNEO_HSF2_TEST_PLAN"), plan, _countof(plan));
+			if (!length || length >= _countof(plan) || ((BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) != HARDWARE_CAPCOM_CPS2 && !ExtraRunAhead(BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK))) return;
+            char target[64] = "hsf2j";
+            if (GetEnvironmentVariableA("FBNEO_TEST_GAME", target, sizeof(target)) >= sizeof(target)
+                || strcmp(BurnDrvGetTextA(DRV_NAME), target)) { PostQuitMessage(1); return; }
+			FILE* file = _tfopen(plan, _T("rt"));
+			if (!file) { PostQuitMessage(1); return; }
+			Step step;
+			DWORD pathLength = GetEnvironmentVariable(_T("FBNEO_CPS2_TEST_RESULT"), result, _countof(result));
+			if (!pathLength) pathLength = GetEnvironmentVariable(_T("FBNEO_HSF2_TEST_RESULT"), result, _countof(result));
+			if (pathLength >= _countof(result) || fscanf(file, "%u", &stop) != 1 || !stop) {
+				stop = 0;
+				PostQuitMessage(1);
+			} else {
+				while (fscanf(file, "%u %x", &step.frame, &step.mask) == 2) steps.push_back(step);
+			}
+			fclose(file);
+			if (GetEnvironmentVariable(_T("FBNEO_TEST_ANCHOR"), anchor, _countof(anchor)) >= _countof(anchor)) {
+				stop = 0;
+				PostQuitMessage(1);
+			}
+		}
+		if (!stop) return;
+		frame++;
+		const unsigned mask = next < steps.size() && steps[next].frame == frame ? steps[next++].mask : 0;
+		restoreAfterFrame = anchor[0] && (mask & 0x80000000u);
+		const char* names[] = {"p1 coin", "p1 start", "p2 coin", "p2 start", "p1 fire 1", "p1 down",
+			"p1 right", "p1 left", "p1 fire 2", "p1 fire 3", "p1 fire 4", "p2 fire 1", "p2 left",
+            "p1 up", "p1 fire 5", "p1 fire 6", "p2 right", "p2 up", "p2 down",
+            "p2 fire 2", "p2 fire 3", "p2 fire 4", "p2 fire 5", "p2 fire 6"};
+		BurnInputInfo input = {};
+		for (unsigned i = 0; !BurnDrvGetInputInfo(&input, i); i++) {
+			for (unsigned bit = 0; bit < _countof(names); bit++) {
+				if (input.szInfo && input.pVal && !strcmp(input.szInfo, names[bit])) {
+					*input.pVal = (mask >> bit) & 1;
+					break;
+				}
+			}
+		}
+	}
+	void CompleteFrame()
+	{
+		if (stop && frame == stop) PostQuitMessage(result[0] ? BurnStateSave(result, 1) : 0);
+		else if (restoreAfterFrame && frame < stop) {
+			// Independent offline trials only. Keep trace IDs monotonic across state loads.
+			TCHAR file[64];
+			_stprintf(file, _T("trial-%u.fs"), frame);
+			if (BurnStateSave(file, 1) || BurnStateLoad(anchor, 1, NULL)) {
+				stop = 0;
+				PostQuitMessage(1);
+			}
+		}
+	}
+	bool Active() const { return stop != 0; }
+};
+
 // With or without sound, run one frame.
 // If bDraw is true, it's the last frame before we are up to date, and so we should draw the screen
 int RunFrame(int bDraw, int bPause)
@@ -584,6 +669,7 @@ int RunFrame(int bDraw, int bPause)
 	static int bPrevPause = 0;
 	static int bPrevDraw = 0;
 	static bool previousSameFrame = false;
+	static Cps2FrameTest cps2FrameTest;
 	Tick paceEnd = 0;
 
 	if (bShowFPS) DisplayFPSCheckState();
@@ -610,6 +696,7 @@ int RunFrame(int bDraw, int bPause)
 	}
 
 	const int hardware = BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK;
+	const int cps2RunAhead = Cps2RunAheadDepth(hardware);
 	const bool sameFrame = RunPresentSameFrame(hardware);
 	if (bPause) {
 		GetInput(false);						// Update burner inputs, but not game inputs
@@ -625,7 +712,7 @@ int RunFrame(int bDraw, int bPause)
 		nFramesEmulated++;
 		nCurrentFrame++;
 
-		if (enabled && !bRunAhead && !bAppDoFast && !kNetGame && !nReplayStatus &&
+		if (enabled && (!bRunAhead || hardware == HARDWARE_CAPCOM_CPS2 || ExtraRunAhead(hardware)) && !bAppDoFast && !kNetGame && !nReplayStatus &&
 			(hardware == HARDWARE_CAPCOM_CPS1 || hardware == HARDWARE_CAPCOM_CPS2 || hardware == HARDWARE_CAPCOM_CPS3)) {
 			BeginFrame(nCurrentFrame, BurnDrvGetTextA(DRV_NAME));
 			MarkAt(paceEnd, Event::PaceEnd);
@@ -637,12 +724,7 @@ int RunFrame(int bDraw, int bPause)
 			Mark(Event::RunConfig, nAppVirtualFps, bAlwaysDrawFrames != 0, nInputSelect);
 		}
 
-		if (kNetGame) {
-			GetInput(true);						// Update inputs
-			if (KailleraGetInput()) {			// Synchronize input with Kaillera
-				return 0;
-			}
-		} else {
+		{
 			if (nReplayStatus == 2) {
 				GetInput(false);				// Update burner inputs, but not game inputs
 				if (ReplayInput()) {			// Read input from file
@@ -664,6 +746,7 @@ int RunFrame(int bDraw, int bPause)
 		if (FBA_LuaUsingJoypad()) {
 			FBA_LuaReadJoypad();
 		}
+		cps2FrameTest.Input();
 
 		if (nReplayStatus == 1) {
 			RecordInput();						// Write input to file
@@ -674,7 +757,9 @@ int RunFrame(int bDraw, int bPause)
 			if ((bDraw & FFWD_GHOST_FRAME) == 0)
 				nFramesRendered++;
 
-			if (!bRunAhead || (BurnDrvGetFlags() & BDF_RUNAHEAD_DISABLED) || bAppDoFast) {
+			const int prediction = (hardware == HARDWARE_CAPCOM_CPS2 || ExtraRunAhead(hardware)) ? cps2RunAhead :
+				(bRunAhead && !(BurnDrvGetFlags() & BDF_RUNAHEAD_DISABLED) && !bAppDoFast ? 1 : 0);
+			if (!prediction) {
 #ifdef FBNEO_DEBUG
 				if (bShonkyProfileMode) do_shonky_profile();
 #endif
@@ -697,19 +782,29 @@ int RunFrame(int bDraw, int bPause)
 				BurnDrvFrame();
 				StateRunAheadSave();
 				INT16 *pBurnSoundOut_temp = pBurnSoundOut;
-				pBurnSoundOut = NULL;
+				static std::vector<INT16> sf3Audio;
+                if (ExtraRunAhead(hardware) && pBurnSoundOut && nBurnSoundLen > 0) {
+                    sf3Audio.resize(nBurnSoundLen * 2);
+                    pBurnSoundOut = sf3Audio.data();
+                } else pBurnSoundOut = NULL;
+                bBurnRunAheadFrame = 1;
+				for (int step = 1; step < prediction; step++) {
+					nCurrentFrame++;
+					pBurnDraw = NULL;
+					BurnDrvFrame();
+				}
 				nCurrentFrame++;
-				bBurnRunAheadFrame = 1;
-
-				if (VidFrame()) {
-					// VidFrame() failed, but we must run a driver frame because we have
-					// an input.  Possibly from recording or netplay(!)
-					pBurnDraw = NULL;			// Make sure no image is drawn, since video failed this time 'round.
+				Mark(Event::VideoFrameStart);
+				const int videoResult = VidFrame();
+				Mark(Event::VideoFrameEnd, videoResult);
+				traceOutcome = videoResult || !pVidImage ? FrameOutcome::VideoFailed : FrameOutcome::Ready;
+				if (videoResult && hardware != HARDWARE_CAPCOM_CPS2 && !ExtraRunAhead(hardware)) {
+					pBurnDraw = NULL;
 					BurnDrvFrame();
 				}
 
 				bBurnRunAheadFrame = 0;
-				nCurrentFrame--;
+				nCurrentFrame -= prediction;
 				StateRunAheadLoad();
 				pBurnSoundOut = pBurnSoundOut_temp; // restore pointer, for wav & avi writer
 			}
@@ -744,7 +839,17 @@ int RunFrame(int bDraw, int bPause)
 		}
 #endif
 		if (sameFrame && traceOutcome == FrameOutcome::Ready) RunPaintFrame();
-		if (Recording()) EndFrame(traceOutcome, sameFrame);
+		if (Recording()) {
+			const int samples = cps2FrameTest.Active() && pBurnSoundOut ? nBurnSoundLen : 0;
+			const int audioHash = samples ? HashBytes(reinterpret_cast<const unsigned char*>(pBurnSoundOut), samples * 4) : 0;
+			Mark(Event::RunAhead, cps2RunAhead, audioHash, samples);
+            if (samples && GetEnvironmentVariableA("FBNEO_TEST_PCM",NULL,0)) {
+                FILE *f = fopen("trace.pcm","ab");
+                if (f) { fwrite(pBurnSoundOut,4,samples,f); fclose(f); }
+            }
+			EndFrame(traceOutcome, sameFrame);
+		}
+		cps2FrameTest.CompleteFrame();
 	}
 
 	bPrevPause = bPause;
@@ -933,13 +1038,6 @@ static void BurnerHandlerKeyCallback(MSG *Msg, INT32 KeyDown, INT32 KeyType)
 	}
 }
 
-// Kaillera signals
-// they usually come from a different thread, so we have to keep it simple
-// (and not involve the windows message pump)
-int k_bLoadNetgame = 0;          // (1) signal to start net-game, (2) update menus
-int k_player_id = 0;             // data from the Kaillera Client
-int k_numplayers = 0;            // ""
-char k_game_str[255] = { 0, };   // ""
 
 // Volume changes from the emulator hotkeys ('Silence' & 'Sound Restored' code added by CaptainCPS-X)
 static void RunToggleMute()
@@ -1087,14 +1185,6 @@ static void RunHandleHotkey(INT32 nAction, MSG* pMsg)
 			}
 			break;
 		}
-		case HOTKEY_ACT_NETPLAY_CHAT: {
-			if (kNetGame && hwndChat == NULL) {
-				if (AppMessage(pMsg)) {
-					ActivateChat();
-				}
-			}
-			break;
-		}
 		case HOTKEY_ACT_MUTE:				RunToggleMute();			break;
 		case HOTKEY_ACT_VOLUME_UP:			RunChangeVolume(+1000);		break;
 		case HOTKEY_ACT_VOLUME_DOWN:		RunChangeVolume(-1000);		break;
@@ -1149,59 +1239,6 @@ int RunMessageLoop()
 		}
 
 		while (1) {
-			if (k_bLoadNetgame) {
-				if (k_bLoadNetgame == 2) {
-					k_bLoadNetgame = 0;
-					MenuEnableItems();
-					continue;
-				}
-				k_bLoadNetgame = 0;
-
-				if (bDrvOkay) {
-					StopReplay();
-#ifdef INCLUDE_AVI_RECORDING
-					AviStop();
-#endif
-					AudSoundStop();										// Stop while we load roms
-					DrvExit();
-				}
-
-				// find the game
-				bool bFound = false;
-
-				for (nBurnDrvActive = 0; nBurnDrvActive < nBurnDrvCount; nBurnDrvActive++) {
-					char* szDecoratedName = DecorateKailleraGameName(nBurnDrvActive);
-
-					if (!strcmp(szDecoratedName, k_game_str)) {
-						bFound = true;
-						break;
-					}
-				}
-
-				if (!bFound) {
-					bprintf(PRINT_ERROR, _T("Kaillera: Can't find game in list!\n"));
-					Kaillera_End_Game();
-					continue; // carry on!
-				}
-
-				kNetGame = 1;
-
-				bCheatsAllowed = (nKailleraCheatEnableHack == 0) ? false : true; // Disable cheats during netplay unless hack enabled....
-				bprintf(0, _T("cheats allowerd %x\n"), bCheatsAllowed);
-				AudSoundStop();										// Stop while we load roms
-				DrvInit(nBurnDrvActive, false);						// Init the game driver
-
-				AudSoundPlay();										// Restart sound
-				SetFocus(hScrnWnd);
-				POST_INITIALISE_MESSAGE;                            // Re-create main window with selected game's dimensions
-
-				TCHAR szTemp1[256];
-				TCHAR szTemp2[256];
-				VidSAddChatMsg(FBALoadStringEx(hAppInst, IDS_NETPLAY_START, true), 0xFFFFFF, BurnDrvGetText(DRV_FULLNAME), 0xFFBFBF);
-				_sntprintf(szTemp1, 256, FBALoadStringEx(hAppInst, IDS_NETPLAY_START_YOU, true), k_player_id);
-				_sntprintf(szTemp2, 256, FBALoadStringEx(hAppInst, IDS_NETPLAY_START_TOTAL, true), k_numplayers);
-				VidSAddChatMsg(szTemp1, 0xFFFFFF, szTemp2, 0xFFBFBF);
-			}
 
 			if (PeekMessage(&Msg, NULL, 0, 0, PM_REMOVE)) {
 				// A message is waiting to be processed
@@ -1269,26 +1306,7 @@ int RunMessageLoop()
 					}
 #endif
 
-					if (hwndChat) {
-						// Netplay chat is active: Esc / Enter close / send it, other emulator hotkeys are suspended while typing
-						if (!bAltDown && nVK == VK_ESCAPE) {
-							DeActivateChat();
-						}
-						if (!bAltDown && nVK == VK_RETURN) {
-							int i = 0;
-							while (EditText[i]) {
-								if (EditText[i++] != 0x20) {
-									break;
-								}
-							}
-							if (i) {
-								Kaillera_Chat_Send(TCHARToANSI(EditText, NULL, 0));
-							}
-							DeActivateChat();
-						}
-					} else {
 						RunHandleHotkey(HotkeyFindAction(nVK, HotkeyGetModifiers(&Msg)), &Msg);
-					}
 				} else {
 					if (Msg.message == WM_SYSKEYUP || Msg.message == WM_KEYUP) {
 						const UINT nVK = (UINT)Msg.wParam;

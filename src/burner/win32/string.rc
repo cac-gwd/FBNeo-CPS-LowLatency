@@ -60,10 +60,6 @@ BEGIN
 	IDS_DAT_GENERATE			"Generate %s dat"
 	IDS_SCRN_NOGAME				"no game loaded"
 
-	IDS_NETPLAY_START			"*** Starting netplay: "
-	IDS_NETPLAY_START_YOU		"*** You are player %i. "
-	IDS_NETPLAY_START_TOTAL		"There are %i total players."
-	IDS_NETPLAY_DROP			"*** Player %1i <%.32hs> dropped from the game."
 	IDS_NETPLAY_TOOMUCH			"too much text"
 
 	IDS_SSHOT_SAVED				"PNG saved"
@@ -412,7 +408,6 @@ BEGIN
 	IDS_ERR_FILE_CONTENT		"%s has been opened,\n\nbut it does not contain the required content."
 	IDS_ERR_FILE_EXTENSION		"Incorrect extension: %s\n\nCorrect extension: %s."
 
-	IDS_ERR_NO_NETPLAYDLL		"Error finding 'kailleraclient.dll'."
 	IDS_ERR_NO_DRIVER_SELECTED	"No driver has been selected from the list."
 	IDS_ERR_NO_DRIVER_SEL_SLOT1	"No driver has been selected for slot 1."
 	IDS_ERR_NON_WORKING			"This game isn't working. Load it anyway?"

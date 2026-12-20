@@ -406,7 +406,6 @@ int ConfigAppLoad()
 		VAR(bAlwaysProcessKeyboardInput);
 		VAR(bAutoPause);
 		VAR(bSaveInputs);
-		VAR(nKailleraCheatEnableHack);
 
 		VAR(nCDEmuSelect);
 
@@ -855,13 +854,11 @@ int ConfigAppSave()
 	_ftprintf(h, _T("\n// If non-zero, enable gamelist localisation\n"));
 	VAR(nGamelistLocalisationActive);
 
-	_ftprintf(h, _T("\n// 1 = display pause/record/replay/kaillera icons in the upper right corner of the display\n"));
+	_ftprintf(h, _T("\n// 1 = display pause/record/replay icons in the upper right corner of the display\n"));
 	VAR(nVidSDisplayStatus);
 	_ftprintf(h, _T("\n// If non-zero, show the frame time (average/worst ms) next to the fps counter\n"));
 	VAR(bShowFrameTime);
-	_ftprintf(h, _T("\n// Minimum height (in pixels) of the font used for the Kaillera chat function (used for arcade resolution)\n"));
 	VAR(nMinChatFontSize);
-	_ftprintf(h, _T("\n// Maximum height (in pixels) of the font used for the Kaillera chat function (used for 1280x960 or higher).\n"));
 	VAR(nMaxChatFontSize);
 
 	_ftprintf(h, _T("\n// Make the menu modeless\n"));
@@ -888,8 +885,6 @@ int ConfigAppSave()
 	VAR(bAutoPause);
 	_ftprintf(h, _T("\n// If non-zero, save the inputs for each game\n"));
 	VAR(bSaveInputs);
-	_ftprintf(h, _T("\n// If non-zero, Allow cheats in Kaillera.  Experimental & might cause desyncs!  Both sides must enable the same cheat at the same time, usually on titlescreen before starting game.\n"));
-	VAR(nKailleraCheatEnableHack);
 
 	_ftprintf(h, _T("\n\n\n"));
 	_ftprintf(h, _T("// --- CD emulation -----------------------------------------------------------\n"));

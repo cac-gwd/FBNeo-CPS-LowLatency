@@ -341,10 +341,10 @@ int	MemCardToggle()
 
 // PGM2 card slot variables (defined in pgm2_run.cpp)
 #ifdef BUILD_PGM2
-extern INT32 Pgm2MaxCardSlots;
-extern INT32 Pgm2ActiveCardSlot;
+INT32 Pgm2MaxCardSlots = 0;
+static INT32 Pgm2ActiveCardSlot = 0;
 extern bool  Pgm2CardInserted[4];
-extern INT32 pgm2GetCardRomTemplate(UINT8* buffer, INT32 maxSize);
+static INT32 pgm2GetCardRomTemplate(UINT8*, INT32) { return 0; }
 
 // PGM2 per-slot state
 TCHAR szPgm2CardFile[4][MAX_PATH];

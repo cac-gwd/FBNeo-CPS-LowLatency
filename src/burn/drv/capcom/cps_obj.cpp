@@ -1,4 +1,7 @@
 #include "cps.h"
+#if defined(BUILD_WIN32)
+#include "latency_trace.h"
+#endif
 // CPS Objs (sprites)
 
 INT32 nCpsObjectBank;
@@ -39,6 +42,14 @@ struct ObjFrame {
 
 static INT32 nFrameCount = 0;
 static struct ObjFrame of[3];
+
+#if defined(BUILD_WIN32)
+static void TraceObjectList(LatencyTrace::Event event, const ObjFrame& frame)
+{
+	if (!LatencyTrace::probeEnabled || !LatencyTrace::Recording()) return;
+	LatencyTrace::Add(event, LatencyTrace::HashBytes(frame.Obj, frame.nCount * 8), frame.nCount, nCurrentFrame);
+}
+#endif
 
 // clear the unused entries, so the buffers saved in states only depend on the active sprites
 static void ObjClearUnused(struct ObjFrame* pof, UINT8* po)
@@ -281,6 +292,9 @@ INT32 CpsObjGet()
 
 	ObjClearUnused(pof, po);
 
+#if defined(BUILD_WIN32)
+	TraceObjectList(LatencyTrace::Event::CpsObjectLatch, *pof);
+#endif
 	nGetNext++;
 	if (nGetNext >= nFrameCount) {
 		nGetNext = 0;
@@ -317,6 +331,9 @@ INT32 Cps1ObjDraw(INT32 nLevelFrom,INT32 nLevelTo)
 
 	// Draw the earliest frame we have in history
 	pof=of+nGetNext;
+#if defined(BUILD_WIN32)
+    TraceObjectList(LatencyTrace::Event::CpsObjectDraw,*pof);
+#endif
 
 	// Point to Obj list
 	ps=(UINT16 *)pof->Obj;
@@ -399,6 +416,9 @@ INT32 Cps2ObjDraw(INT32 nLevelFrom, INT32 nLevelTo)
 	// Draw the earliest frame we have in history
 	pof = of + nGetNext;
 
+#if defined(BUILD_WIN32)
+	if (nMaxZValue == nZOffset + 1) TraceObjectList(LatencyTrace::Event::CpsObjectDraw, *pof);
+#endif
 	// Point to Obj list
 	ps = (UINT16*)pof->Obj + nPsAdd * (nMaxZValue - nZOffset - 1);
 	nCount = nZOffset + pof->nCount;

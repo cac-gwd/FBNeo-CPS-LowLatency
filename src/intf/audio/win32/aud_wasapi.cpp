@@ -54,6 +54,8 @@ int (*WasapiGetNextSound)(int);						// Callback used to request more sound
 static int WasapiSetVolume(); // forward
 
 static int nWasapiFps = 0;							// Application fps * 100
+static bool quietTest = false;
+static bool quietStream = false;
 static float fWasapiVol = 1.0f;						// Software volume (allows > 100%)
 
 static UINT32 nBufferFrames = 0;					// Size of the WASAPI buffer (frames)
@@ -346,7 +348,36 @@ static int WasapiOpenStream()
 		return 1;
 	}
 
-	// Keep the buffer filled up to nAudSegCount segs (or as much as fits)
+	// Set only this validation stream before Start(), including after device changes.
+    // Stream-scoped volume expires with the client; it never alters the session mixer.
+    char flag[2] = {};
+    quietTest = GetEnvironmentVariableA("FBNEO_CPS2_QUIET", flag, 2) == 1 && flag[0] == '1' &&
+        (GetEnvironmentVariableA("FBNEO_CPS2_TEST_PLAN", NULL, 0) || GetEnvironmentVariableA("FBNEO_HSF2_TEST_PLAN", NULL, 0));
+    quietStream = false;
+    if (quietTest) {
+        const GUID iid = {0x93014887,0x242d,0x4068,{0x8a,0x15,0xcf,0x5e,0x93,0xb9,0x0f,0xe3}};
+        IAudioStreamVolume* vol = NULL;
+        UINT32 channels = 0;
+        float levels[32] = {};
+        if (SUCCEEDED(pAudioClient->GetService(iid, (void**)&vol))) {
+            if (SUCCEEDED(vol->GetChannelCount(&channels)) && channels && channels <= 32) {
+                for (UINT32 i=0; i<channels; ++i) levels[i] = 0.02f;
+                quietStream = SUCCEEDED(vol->SetAllVolumes(channels, levels)) &&
+                              SUCCEEDED(vol->GetAllVolumes(channels, levels));
+                for (UINT32 i=0; i<channels; ++i) quietStream &= levels[i] == 0.02f;
+            }
+            vol->Release();
+        }
+        WasapiSetVolume();
+        if (GetEnvironmentVariableA("FBNEO_TEST_AUDIO_CHECK",NULL,0)) {
+            FILE* log = fopen("test-volume.txt","w");
+            if (log) {
+                fprintf(log,"stream=%d channels=%u level=%.4f software=%.4f\n", (int)quietStream, channels, levels[0], fWasapiVol);
+                fclose(log);
+            }
+        }
+    }
+    // Keep the buffer filled up to nAudSegCount segs (or as much as fits)
 	nTargetFrames = nAudSegLen * nAudSegCount;
 	if (nTargetFrames > nBufferFrames) {
 		nTargetFrames = nBufferFrames;
@@ -639,7 +670,7 @@ static int WasapiInit()
 		return 1;
 	}
 
-	// Note: +2 is a hacky work-around for crashy Midway games (mk2, etc) via Kaillera (same as DirectSound)
+	// Note: +2 is a hacky work-around for crashy Midway games (mk2, etc) via legacy (same as DirectSound)
 	nAudNextSound = (INT16*)malloc(nAudSegLen << (2 + 2));		// The next sound block to put in the stream
 	if (nAudNextSound == NULL) {
 		WasapiExit();
@@ -702,7 +733,11 @@ static int WasapiStop()
 
 static int WasapiSetVolume()
 {
-	// Same curve as the XAudio2 plugin, volume > 100% is allowed (samples are clipped)
+	if (quietTest) {
+        fWasapiVol = quietStream ? 1.0f : 0.02f;
+        return 1;
+    }
+    // Same curve as the XAudio2 plugin, volume > 100% is allowed (samples are clipped)
 	if (nAudVolume == 10000) {
 		fWasapiVol = 1.0f;
 	} else if (nAudVolume <= 0) {

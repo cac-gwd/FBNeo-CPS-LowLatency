@@ -24,12 +24,14 @@ const char* const Names[] = {
 	"pace_wait", "dwm_wait", "audio_wait", "audio_buffer",
 	"dxgi_config", "backend_wait", "probe_config", "image_probe",
 	"pace_end", "input_map_start", "input_map_end", "device_poll_start", "device_poll_end",
-	"d3d11_output", "d3d11_surface"
+	"d3d11_output", "d3d11_surface", "runahead", "cps_object_latch", "cps_object_draw", "cps_memory"
 };
-static_assert(sizeof(Names) / sizeof(Names[0]) == static_cast<unsigned>(Event::D3d11Surface) + 1,
+static_assert(sizeof(Names) / sizeof(Names[0]) == static_cast<unsigned>(Event::CpsMemory) + 1,
 	"Update CSV event names along with Event");
 
 Row* rows;
+bool compact;
+char captures[512];
 unsigned count, lost, nextFrame;
 Stamp pending;
 bool pendingNeedsPaint;
@@ -52,7 +54,9 @@ Tick Now()
 
 void Record(Tick time, Event event, int a = 0, int b = 0, int c = 0)
 {
-	if (count < Capacity) {
+	if (compact && event != Event::Frame && event != Event::AudioBuffer &&
+        event != Event::Outcome && event != Event::PresentEnd) return;
+    if (count < Capacity) {
 		rows[count++] = {time - origin, current, event, a, b, c};
 	} else if (lost != ~0u) {
 		++lost;
@@ -78,8 +82,10 @@ bool Start()
 	if (probeSize && (probeSize >= _countof(probe) ||
 		swscanf(probe, L"%d,%d,%d,%d%c", &probeX, &probeY, &probeWidth, &probeHeight, &extra) != 4 ||
 		probeX < 0 || probeX > 32767 || probeY < 0 || probeY > 32767 ||
-		probeWidth < 1 || probeWidth > 64 || probeHeight < 1 || probeHeight > 64)) return false;
-	rows = static_cast<Row*>(VirtualAlloc(NULL, sizeof(Row) * Capacity,
+		probeWidth < 1 || probeWidth > 384 || probeHeight < 1 || probeHeight > 224)) return false;
+	compact = GetEnvironmentVariableA("FBNEO_SOAK", NULL, 0) != 0;
+    if (GetEnvironmentVariableA("FBNEO_TEST_CAPTURE", captures, sizeof(captures)) >= sizeof(captures)) return false;
+    rows = static_cast<Row*>(VirtualAlloc(NULL, sizeof(Row) * Capacity,
 		MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
 	if (!rows) return false;
 	// Commit working pages before recording to avoid first-touch faults on input.
@@ -209,6 +215,7 @@ void Ports(unsigned packed)
 
 bool FirstRead(unsigned slot)
 {
+	if (bBurnRunAheadFrame) return false;
 	const unsigned bit = 1u << slot;
 	if (readMask & bit) return false;
 	readMask |= bit;
@@ -220,7 +227,34 @@ void Probe(const unsigned char* pixels, int pitch, int bpp, int width, int heigh
 	if (bpp < 2 || bpp > 4 || pitch <= 0 || probeX > width - probeWidth ||
 		probeY > height - probeHeight || probeX + probeWidth > pitch / bpp) return;
 
-	// Hash a bounded region of the CPU framebuffer before upload.
+	// Offline branch diagnostics only. Never enabled in timing runs.
+    if (captures[0] && width == 384 && height == 224 && (bpp == 4 || bpp == 2) && pitch >= width*bpp) {
+        char token[32];
+        snprintf(token, sizeof(token), ",%u,", current.id);
+        if (strstr(captures, token) || (!strcmp(captures, "*") && current.id <= 5000)) {
+            wchar_t dest[MAX_PATH];
+            if (swprintf(dest, _countof(dest), L"frame-%u.bgra", current.id) > 0) {
+                HANDLE dump = CreateFileW(dest, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+                if (dump != INVALID_HANDLE_VALUE) {
+                    DWORD written;
+                    for (int y = 0; y < height; y++) {
+                        const auto* row = pixels + pitch*y;
+                        unsigned rgb[384];
+                        if (bpp == 2) {
+                            for (int x=0;x<width;x++) {
+                                unsigned v=row[2*x] | (row[2*x+1]<<8);
+                                rgb[x]=0xff000000u | ((v&0xf800)<<8) | ((v&0x7e0)<<5) | ((v&31)<<3);
+                            }
+                            row = reinterpret_cast<const unsigned char*>(rgb);
+                        }
+                        WriteFile(dump,row,width*4,&written,NULL);
+                    }
+                    CloseHandle(dump);
+                }
+            }
+        }
+    }
+    // Hash a bounded region of the CPU framebuffer before upload.
 	unsigned long long hash = 14695981039346656037ull;
 	for (int y = 0; y < probeHeight; ++y) {
 		const auto* line = pixels + (probeY + y) * pitch + probeX * bpp;

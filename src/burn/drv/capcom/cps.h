@@ -609,6 +609,7 @@ INT32 Sf2mdtScanSound(INT32 nAction, INT32 *pnMin);
 #define CPS2_QSND_SIMM_BYTESWAP				14
 #define CPS2_ENCRYPTION_KEY					15
 
+void Cps2ApplyVolume();
 extern INT32 Cps2Volume;
 extern UINT16 Cps2VolumeStates[40];
 extern INT32 Cps2DisableDigitalVolume;

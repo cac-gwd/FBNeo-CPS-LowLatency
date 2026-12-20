@@ -54,7 +54,6 @@ INT32 Dx9Core_Init();
 
 #include "resource.h"
 #include "resource_string.h"
-#include "net.h"
 #include "zip.h" // unzip*() in sel.cpp
 #include "chd.h"
 #include "neocdlist.h"
@@ -126,7 +125,6 @@ extern bool bAutoLoadGameList;
 extern bool bQuietLoading;
 extern bool bNoPopups;
 extern bool bShonkyProfileMode;
-extern int nKailleraCheatEnableHack;
 extern bool bDontInitMedia;
 
 extern bool bNoChangeNumLock;
@@ -304,7 +302,6 @@ void PausedRedraw(void);
 INT32 is_netgame_or_recording();
 void ScrnInitLua();
 void ScrnExitLua();
-char* DecorateKailleraGameName(UINT32 nBurnDrv);
 INT32 CreateAllDatfilesWindows(bool bSilent = false, const TCHAR* pszSpecDir = NULL);
 INT32 RomDataLoadDriver(const TCHAR* pszSelDat);
 INT32 BurnerQuickLoad(const INT32 nMode, const TCHAR* pszSelect);
@@ -605,9 +602,6 @@ INT32 SupportDirCreate(HWND hParentWND);
 // res.cpp
 int ResCreate(int);
 
-// fba_kaillera.cpp
-int KailleraInitInput();
-int KailleraGetInput();
 
 // replay.cpp
 extern int nReplayStatus;

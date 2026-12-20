@@ -489,7 +489,12 @@ INT32 CpsAreaScan(INT32 nAction, INT32 *pnMin)
 
 	if (((Cps == 2) && !Cps2DisableQSnd) || Cps1Qs == 1) {						// Scan QSound chips
 		if (CpsSoundScanCallbackFunction) CpsSoundScanCallbackFunction(nAction, pnMin);
-		else QsndScan(nAction, 1);
+		else {
+			QsndScan(nAction, 1);
+			if (Cps == 2 && (nAction & ACB_WRITE) && (nAction & ACB_DRIVER_DATA) && !(nAction & ACB_RUNAHEAD)) {
+				Cps2ApplyVolume();
+			}
+		}
 	} else {											// Scan PSound chips
 		if ((Cps & 1) && !Cps1DisablePSnd) PsndScan(nAction, pnMin);
 	}

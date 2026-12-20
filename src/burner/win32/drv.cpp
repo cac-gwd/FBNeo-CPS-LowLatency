@@ -1,5 +1,6 @@
 // Driver Init module
 #include "burner.h"
+#include "ra_profiles.h" // CPS1/2/3
 #include "latency_trace.h"
 #include "neocdlist.h"
 #include "pcecdlist.h"
@@ -274,7 +275,17 @@ int DrvInit(int nDrvNum, bool bRestore)
 
 	BurnExtLoadRom = DrvLoadRom;
 
-	bDrvOkay = 1;						// Okay to use all BurnDrv functions
+	bDrvOkay = 1;
+	RaProfiles::load();
+    wchar_t bootPath[MAX_PATH] = {};
+    DWORD bootLen = GetEnvironmentVariableW(L"FBNEO_DRIVER_LOG",bootPath,MAX_PATH);
+    if (bootLen && bootLen < MAX_PATH) {
+        FILE* fp = _wfopen(bootPath,L"a");
+        if (fp) {
+            fprintf(fp,"driver=%s depth=%d\n",BurnDrvGetTextA(DRV_NAME), (int)bRunAhead);
+            fclose(fp);
+        }
+    }						// Okay to use all BurnDrv functions
 
 	if (BurnDrvGetFlags() & BDF_ORIENTATION_VERTICAL) {
 		nScreenSize = nScreenSizeVer;
@@ -289,10 +300,7 @@ int DrvInit(int nDrvNum, bool bRestore)
 	}
 
 	bSaveRAM = false;
-	if (kNetGame) {
-		KailleraInitInput();
-		KailleraGetInput();
-	} else {
+	{
 		if (bRestore) {
 			StatedAuto(0);
 			bSaveRAM = true;

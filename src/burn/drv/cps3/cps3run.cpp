@@ -21,6 +21,22 @@ Port to FBA by OopsWare
 
 #include "cps3.h"
 #include "sh2_intf.h"
+#if defined(BUILD_WIN32)
+#include "latency_trace.h"
+#include <nmmintrin.h>
+__attribute__((target("sse4.2"))) static unsigned Cps3TraceCRC(const UINT8* data, int len) {
+    unsigned long long crc=0;
+    for (int i=0; i<len; i+=8) {
+        unsigned long long value;
+        memcpy(&value,data+i,8);
+        crc=_mm_crc32_u64(crc,value);
+    }
+    return (unsigned)crc;
+}
+static unsigned Cps3TraceHash(UINT8* data,int len) {
+    return __builtin_cpu_supports("sse4.2") ? Cps3TraceCRC(data,len) : LatencyTrace::HashBytes(data,len);
+}
+#endif
 
 #define	BE_GFX		1
 #define BE_GFX_CRAM 0   // do not touch!
@@ -529,7 +545,13 @@ UINT8 __fastcall cps3ReadByte(UINT32 addr)
 
 UINT16 __fastcall cps3ReadWord(UINT32 addr)
 {
-	addr &= 0xc7ffffff;
+    addr &= 0xc7ffffff;
+#if defined(BUILD_WIN32)
+    if (addr>=0x05000000 && addr<=0x05000006 && !(addr&1) && LatencyTrace::probeEnabled && LatencyTrace::Recording()) {
+        unsigned slot=(addr&6)>>1;
+        if (LatencyTrace::FirstRead(slot)) LatencyTrace::Add(LatencyTrace::Event::CpsRead,slot,(UINT16)~Cps3Input[slot^1],Sh2TotalCycles());
+    }
+#endif
 	
 	switch (addr) {
 	
@@ -2122,7 +2144,11 @@ INT32 cps3Frame()
 	clear_opposite.check(0, Cps3Input[0], 0x0001, 0x0002, 0x0004, 0x0008, nSocd[0]);
 	clear_opposite.check(1, Cps3Input[0], 0x0100, 0x0200, 0x0400, 0x0800, nSocd[1]);
 
-	Sh2NewFrame();
+	#if defined(BUILD_WIN32)
+    if (!bBurnRunAheadFrame && LatencyTrace::probeEnabled && LatencyTrace::Recording())
+        LatencyTrace::Add(LatencyTrace::Event::CpsPorts,Cps3Input[0],Cps3Input[1],Cps3Input[3]);
+#endif
+    Sh2NewFrame();
 
 	INT32 nInterleave = 4;
 	INT32 nCyclesTotal[1] = { (INT32)((double)25000000 * 100 / nBurnFPS) };
@@ -2162,6 +2188,15 @@ INT32 cps3Frame()
 	cps3SndUpdate();
 
 	if (pBurnDraw) DrvCps3Draw();
+#if defined(BUILD_WIN32)
+    if (LatencyTrace::probeEnabled && LatencyTrace::Recording()) {
+        if (!bBurnRunAheadFrame) {
+            LatencyTrace::Add(LatencyTrace::Event::CpsMemory,Cps3TraceHash(RamMain,0x80000),
+                Cps3TraceHash((UINT8*)RamPal,0x140000),Cps3TraceHash((UINT8*)RamCRam,RamEnd-(UINT8*)RamCRam));
+        }
+        if (pBurnDraw) LatencyTrace::Probe(pBurnDraw,nBurnPitch,nBurnBpp,cps3_gfx_width,cps3_gfx_height);
+    }
+#endif
 
 	return 0;
 }
@@ -2231,7 +2266,12 @@ INT32 cps3Scan(INT32 nAction, INT32 *pnMin)
 		ba.szName	= "Palette";
 		BurnAcb(&ba);
 
-		if (~nAction & ACB_NET_OPT && ~nAction & ACB_RUNAHEAD) {
+		// The SFIII trial must roll back speculative character DMA as well.
+        bool copyChars = !(nAction & ACB_RUNAHEAD);
+#if defined(BUILD_WIN32)
+        if (!copyChars && !strncmp(BurnDrvGetTextA(DRV_NAME),"sfiii",5)) copyChars=true;
+#endif
+        if (!(nAction & ACB_NET_OPT) && copyChars) {
 			ba.Data		= RamCRam;
 			ba.nLen		= 0x0200000 * sizeof(UINT32);
 			ba.nAddress = 0;

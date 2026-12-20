@@ -5,9 +5,9 @@
 
 #include "burner.h"
 #include "vid_softfx.h"
-#include "xbr.h"
+// Distribution build: exclude xBR and DDT3x. Keep numeric IDs for profiles.
 
-#include "crt.h"
+
 
 typedef unsigned long uint32;
 typedef unsigned short uint16;
@@ -50,7 +50,7 @@ extern void RenderHQ3XS(unsigned char*, unsigned int, unsigned char*, unsigned i
 void RenderEPXB(unsigned char*, unsigned int, unsigned char*, unsigned int, int, int, int);
 void RenderEPXC(unsigned char*, unsigned int, unsigned char*, unsigned int, int, int, int);
 
-void ddt3x(unsigned char * src,  unsigned int srcPitch, unsigned char * dest, unsigned int dstPitch, int Xres, int Yres, int nDepth);
+
 
 
 #include "scale2x.h"
@@ -65,41 +65,41 @@ static struct { TCHAR* pszName; int nZoom; unsigned int nFlags; } SoftFXInfo[] =
 	{ _T("Plain Software Scale"),			2, 0	   },
 	{ _T("AdvanceMAME Scale2x"),			2, 0	   },
 	{ _T("AdvanceMAME Scale3x"),			3, 0	   },
-	{ _T("2xPM LQ"),						2, 0	   },
-	{ _T("2xPM HQ"),						2, 0	   },
-	{ _T("Eagle Graphics"),					2, 0       },
-	{ _T("SuperEagle"),						2, 0       },
-	{ _T("2xSaI"),							2, 0       },
-	{ _T("Super 2xSaI"),					2, 0       },
-	{ _T("SuperEagle (VBA)"),				2, 0       },
-	{ _T("2xSaI (VBA)"),					2, 0       },
-	{ _T("Super 2xSaI (VBA)"),				2, 0       },
-	{ _T("SuperScale"),						2, 0       },
-	{ _T("SuperScale (75% Scanlines)"),		2, 0       },
-	{ _T("hq2x Filter"),					2, 0       },
-	{ _T("hq3x Filter"),					3, 0       },
-	{ _T("hq4x Filter"),					4, 0       },
-	{ _T("hq2xS (VBA) Filter"),				2, 0       },
-	{ _T("hq3xS (VBA) Filter"),				3, 0       },
-	{ _T("hq2xS (SNES9X) Filter"),			2, 0       },
-	{ _T("hq3xS (SNEX9X) Filter"),			3, 0       },
-	{ _T("hq2xBold Filter"),				2, 0       },
-	{ _T("hq3xBold Filter"),				3, 0       },
-	{ _T("EPXB Filter"),					2, 0       },
-	{ _T("EPXC Filter"),					2, 0       },
-	{ _T("2xBR (Squared) Filter"),			2, FXF_MMX },
-	{ _T("2xBR (Semi-Rounded) Filter"),		2, FXF_MMX },
-	{ _T("2xBR (Rounded) Filter"),			2, FXF_MMX },
-	{ _T("3xBR (Squared) Filter"),			3, FXF_MMX },
-	{ _T("3xBR (Semi-Rounded) Filter"),		3, FXF_MMX },
-	{ _T("3xBR (Rounded) Filter"),			3, FXF_MMX },
-	{ _T("4xBR (Squared) Filter"),			4, FXF_MMX },
-	{ _T("4xBR (Semi-Rounded) Filter"),		4, FXF_MMX },
-	{ _T("4xBR (Rounded) Filter"),			4, FXF_MMX },
-	{ _T("DDT3x"),                          3, 0       },
-	{ _T("CRT 2x2"),						2, 0       },
-	{ _T("CRT 3x3"),						3, 0       },
-	{ _T("CRT 4x4"),						4, 0       },
+	{ _T("2xPM LQ [unavailable]"),						2, 0	   },
+	{ _T("2xPM HQ [unavailable]"),						2, 0	   },
+	{ _T("Eagle Graphics [unavailable]"),					2, 0       },
+	{ _T("SuperEagle [unavailable]"),						2, 0       },
+	{ _T("2xSaI [unavailable]"),							2, 0       },
+	{ _T("Super 2xSaI [unavailable]"),					2, 0       },
+	{ _T("SuperEagle (VBA) [unavailable]"),				2, 0       },
+	{ _T("2xSaI (VBA) [unavailable]"),					2, 0       },
+	{ _T("Super 2xSaI (VBA) [unavailable]"),				2, 0       },
+	{ _T("SuperScale [unavailable]"),						2, 0       },
+	{ _T("SuperScale (75% Scanlines) [unavailable]"),		2, 0       },
+	{ _T("hq2x Filter [unavailable]"),					2, 0       },
+	{ _T("hq3x Filter [unavailable]"),					3, 0       },
+	{ _T("hq4x Filter [unavailable]"),					4, 0       },
+	{ _T("hq2xS (VBA) Filter [unavailable]"),				2, 0       },
+	{ _T("hq3xS (VBA) Filter [unavailable]"),				3, 0       },
+	{ _T("hq2xS (SNES9X) Filter [unavailable]"),			2, 0       },
+	{ _T("hq3xS (SNEX9X) Filter [unavailable]"),			3, 0       },
+	{ _T("hq2xBold Filter [unavailable]"),				2, 0       },
+	{ _T("hq3xBold Filter [unavailable]"),				3, 0       },
+	{ _T("EPXB Filter [unavailable]"),					2, 0       },
+	{ _T("EPXC Filter [unavailable]"),					2, 0       },
+	{ _T("2xBR (Squared) Filter [unavailable]"),			2, FXF_MMX },
+	{ _T("2xBR (Semi-Rounded) Filter [unavailable]"),		2, FXF_MMX },
+	{ _T("2xBR (Rounded) Filter [unavailable]"),			2, FXF_MMX },
+	{ _T("3xBR (Squared) Filter [unavailable]"),			3, FXF_MMX },
+	{ _T("3xBR (Semi-Rounded) Filter [unavailable]"),		3, FXF_MMX },
+	{ _T("3xBR (Rounded) Filter [unavailable]"),			3, FXF_MMX },
+	{ _T("4xBR (Squared) Filter [unavailable]"),			4, FXF_MMX },
+	{ _T("4xBR (Semi-Rounded) Filter [unavailable]"),		4, FXF_MMX },
+	{ _T("4xBR (Rounded) Filter [unavailable]"),			4, FXF_MMX },
+	{ _T("DDT3x [unavailable]"),                          3, 0       },
+	{ _T("CRT 2x2 [unavailable]"),						2, 0       },
+	{ _T("CRT 3x3 [unavailable]"),						3, 0       },
+	{ _T("CRT 4x4 [unavailable]"),						4, 0       },
 };
 
 static unsigned char* pSoftFXImage = NULL;
@@ -142,6 +142,7 @@ int VidSoftFXGetZoom(int nEffect)
 
 int VidSoftFXCheckDepth(int nEffect, int nDepth)
 {
+	if (nEffect >= FILTER_2XPM_LQ && nEffect <= FILTER_CRTx44) return 0;
 	switch (nEffect) {
 		case FILTER_PLAIN:
 			return nDepth;
@@ -155,11 +156,7 @@ int VidSoftFXCheckDepth(int nEffect, int nDepth)
 				return nDepth;
 			}
 			break;
-		case FILTER_DDT3X:
-			if (nDepth == 15 || nDepth == 16) {
-				return nDepth;
-			}
-			break;
+		case FILTER_DDT3X: return 0;
 		case FILTER_HQ2XS_SNES9X:
 		case FILTER_HQ3XS_SNES9X:
 		case FILTER_HQ2XBOLD:
@@ -176,11 +173,7 @@ int VidSoftFXCheckDepth(int nEffect, int nDepth)
 		case FILTER_3XBR_C:
 		case FILTER_4XBR_A:
 		case FILTER_4XBR_B:
-		case FILTER_4XBR_C:
-			if (nDepth == 16 || nDepth == 32) {
-				return nDepth;
-			}
-			break;
+		case FILTER_4XBR_C: return 0;
 		case FILTER_2XPM_LQ:
 		case FILTER_2XPM_HQ:
 		case FILTER_SUPEREAGLE:
@@ -277,25 +270,6 @@ int VidSoftFXInit(int nBlitter, int nRotate)
 	}
 	nSoftFXImagePitch = nSoftFXImageWidth * nVidImageBPP;
 
-	if (nSoftFXBlitter >= FILTER_SUPEREAGLE && nSoftFXBlitter <= FILTER_SUPER_2XSAI_VBA) {	// Initialize the 2xSaI engine
-		if (nVidImageDepth == 32) {
-			Init_2xSaI(565, 32);
-		} else {
-			Init_2xSaI16(nVidImageDepth);
-		}
-	}
-
-	if (nSoftFXBlitter >= FILTER_HQ2X && nSoftFXBlitter <= FILTER_HQ4X) {
-		hqx_init(nVidImageDepth);
-	}
-	
-	if (nSoftFXBlitter >= FILTER_HQ2XS_VBA && nSoftFXBlitter <= FILTER_HQ3XS_VBA) {
-                hq2xS_init(nVidImageDepth);
-        }
-        
-        if (nSoftFXBlitter == FILTER_HQ2XS_SNES9X || nSoftFXBlitter == FILTER_HQ3XS_SNES9X || nSoftFXBlitter == FILTER_HQ2XBOLD || nSoftFXBlitter == FILTER_HQ3XBOLD) {
-        	InitLUTs();
-        }
 
 #ifdef PRINT_DEBUG_INFO
    	dprintf(_T("  * SoftFX initialised: using %s in %i-bit mode.\n"), SoftFXInfo[nSoftFXBlitter].pszName, nVidImageDepth);
@@ -632,193 +606,7 @@ void VidSoftFXApplyEffect(unsigned char* ps, unsigned char* pd, int nPitch)
 
 			break;
 		}
-		case FILTER_HQ2X: {											// hq2x filter (15/16/32BPP)
-			hq2x(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			break;
-		}
-		case FILTER_HQ3X: {											// hq3x filter (15/16/32BPP)
-			hq3x(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			break;
-		}
-		case FILTER_HQ4X: {											// hq4x filter (15/16/32BPP)
-			hq4x(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			break;
-		}
-		case FILTER_SUPEREAGLE:											// Super Eagle blitter (15/16BPP only)
-		case FILTER_SUPEREAGLE_VBA: {									// Super Eagle blitter (15/16/32BPP only)
-			if (nVidImageDepth == 32) {
-				SuperEagle32(ps, nSoftFXImagePitch, NULL, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				SuperEagle16(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_2XSAI:												// 2xSaI blitter (15/16BPP only)
-		case FILTER_2XSAI_VBA: {										// 2xSaI blitter (15/16/32BPP only)
-			if (nVidImageDepth == 32) {
-				_2xSaI32(ps, nSoftFXImagePitch, NULL, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				_2xSaI16(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_SUPER_2XSAI:										// Super 2xSaI blitter (15/16BPP only)
-		case FILTER_SUPER_2XSAI_VBA: {									// Super 2xSaI blitter (15/16/32BPP only)
-			if (nVidImageDepth == 32) {
-				Super2xSaI32(ps, nSoftFXImagePitch, NULL, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				Super2xSaI16(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_EAGLE: {											// Eagle blitter (15/16/32BPP)
-			eagle2x(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight, nVidImageDepth);
-			break;
-		}
-		case FILTER_SUPERSCALE: {										// SuperScale blitter (15/16/32BPP)
-			superscale2x(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight, nVidImageDepth, false);
-			break;
-		}
-		case FILTER_SUPERSCALE_75SCAN: {								// SuperScale with 75% scanlines (15/16/32BPP)
-			superscale2x(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight, nVidImageDepth, true);
-			break;
-		}
-		case FILTER_2XPM_LQ: {
-			_2xpm_lq(ps, pd, (unsigned long)nSoftFXImagePitch, (unsigned long)nPitch, (unsigned long)nSoftFXImageWidth, (unsigned long)nSoftFXImageHeight, nVidImageDepth);
-			break;			
-		}
-		case FILTER_2XPM_HQ: {
-			_2xpm_hq(ps, pd, (unsigned long)nSoftFXImagePitch, (unsigned long)nPitch, (unsigned long)nSoftFXImageWidth, (unsigned long)nSoftFXImageHeight, nVidImageDepth);
-			break;			
-		}
-		case FILTER_HQ2XS_VBA: {                                                                                      // hq2xS filter (15/16/32BPP)
-			if (nVidImageDepth == 32) {
-				hq2xS32(ps, nSoftFXImagePitch, NULL, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				hq2xS(ps, nSoftFXImagePitch, NULL, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_HQ3XS_VBA: {									// hq3xS filter (15/16/32BPP)
-			if (nVidImageDepth == 32) {
-				hq3xS32(ps, nSoftFXImagePitch, NULL, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				hq3xS(ps, nSoftFXImagePitch, NULL, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_HQ2XS_SNES9X: {
-			RenderHQ2XS(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight, 0);
-			break;
-		}
-		case FILTER_HQ3XS_SNES9X: {
-			RenderHQ3XS(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight, 0);
-			break;
-		}
-		case FILTER_HQ2XBOLD: {
-			RenderHQ2XS(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight, 1);
-			break;
-		}
-		case FILTER_HQ3XBOLD: {
-			RenderHQ3XS(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight, 1);
-			break;
-		}
-		case FILTER_EPXB: {
-			RenderEPXB(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight, nVidImageDepth);
-			break;
-		}
-		case FILTER_EPXC: {
-			RenderEPXC(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight, nVidImageDepth);
-			break;
-		}
-		case FILTER_2XBR_A: {
-			if (nVidImageBPP == 4) {
-				xbr2x_32(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				xbr2x_a(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_2XBR_B: {
-			if (nVidImageBPP == 4) {
-				xbr2x_32(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				xbr2x_b(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_2XBR_C: {
-			if (nVidImageBPP == 4) {
-				xbr2x_32(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				xbr2x_c(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_3XBR_A: {
-			if (nVidImageBPP == 4) {
-				xbr3x_32(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				xbr3x_a(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_3XBR_B: {
-			if (nVidImageBPP == 4) {
-				xbr3x_32(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				xbr3x_b(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_3XBR_C: {
-			if (nVidImageBPP == 4) {
-				xbr3x_32(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				xbr3x_c(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_4XBR_A: {
-			if (nVidImageBPP == 4) {
-				xbr4x_32(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				xbr4x_a(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_4XBR_B: {
-			if (nVidImageBPP == 4) {
-				xbr4x_32(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				xbr4x_b(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_4XBR_C: {
-			if (nVidImageBPP == 4) {
-				xbr4x_32(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			} else {
-				xbr4x_c(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight);
-			}
-			break;
-		}
-		case FILTER_DDT3X: {
-			ddt3x(ps, nSoftFXImagePitch, pd, nPitch, nSoftFXImageWidth, nSoftFXImageHeight, nVidImageDepth);
-			break;
-		}
-		case FILTER_CRTx22: {
-			CRTx22fast(ps,pd,nSoftFXImageWidth,nSoftFXImageHeight, nSoftFXImagePitch, nPitch);
-			break;
-		}
-		case FILTER_CRTx33: {
-			CRTx33(ps,pd,nSoftFXImageWidth,nSoftFXImageHeight, nSoftFXImagePitch, nPitch);
-			break;
-		}
-		case FILTER_CRTx44: {
-			CRTx44(ps,pd,nSoftFXImageWidth,nSoftFXImageHeight, nSoftFXImagePitch, nPitch);
-			break;
-		}
+		
 	}
 }
 

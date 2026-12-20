@@ -13,7 +13,7 @@ enum class Event {
 	PaceWait, DwmWait, AudioWait, AudioBuffer,
 	DxgiConfig, BackendWait, ProbeConfig, ImageProbe,
 	PaceEnd, InputMapStart, InputMapEnd, DevicePollStart, DevicePollEnd,
-	D3d11Output, D3d11Surface
+	D3d11Output, D3d11Surface, RunAhead, CpsObjectLatch, CpsObjectDraw, CpsMemory
 };
 enum class Output { Dxgi = 1, D3d9, DirectDrawFlip, DirectDrawBlt };
 enum class Device { XInput = 1, DirectInput, DirectInputKeyboard };
@@ -43,6 +43,13 @@ void AudioWaited(Tick start);
 void Waited(Event event, Tick start, Tick end = 0);
 
 inline bool Recording() { return current.id != 0; }
+inline int HashBytes(const unsigned char* data, int size)
+{
+	unsigned hash = 2166136261u;
+	for (int i = 0; i < size; i++) hash = (hash ^ data[i]) * 16777619u;
+	return static_cast<int>(hash);
+}
+
 inline void Mark(Event event, int a = 0, int b = 0, int c = 0)
 {
 	if (Recording()) Add(event, a, b, c);

@@ -123,7 +123,7 @@ ifdef UNICODE
 # lib	= -lunicows
 endif
 
-lib	+=	-luser32 -lgdi32 -lcomdlg32 -lcomctl32 -lshell32 -lwinmm -lshlwapi -ladvapi32 -lsetupapi -lole32 -luuid -lwininet
+lib	+=	-lxaudio2_8 -luser32 -lgdi32 -lcomdlg32 -lcomctl32 -lshell32 -lwinmm -lshlwapi -ladvapi32 -lsetupapi -lole32 -luuid -lwininet
 
 ifdef INCLUDE_AVI_RECORDING
 lib +=	-lvfw32
@@ -625,7 +625,7 @@ ifeq ($(MAKELEVEL),2)
 endif
 endif
 
-$(app_gnuc.rc): app.rc $(license.rc) $(license.rtf) $(srcdir)dep/scripts/fixrc.pl $(srcdir)burner/resource/fba.ico $(srcdir)burner/resource/about.bmp $(srcdir)burner/resource/splash.bmp $(srcdir)burner/resource/misc.bmp
+$(app_gnuc.rc): app.rc $(license.rc) $(license.rtf) $(srcdir)dep/scripts/fixrc.pl $(srcdir)burner/resource/fba.ico $(srcdir)burner/resource/core-credits.txt $(srcdir)burner/resource/splash.bmp $(srcdir)burner/resource/misc.bmp
 
 ifdef	PERL
 	@$(srcdir)dep/scripts/fixrc.pl $< -o $@
@@ -728,8 +728,6 @@ $(cave_tile_func.h):	$(srcdir)dep/scripts/cave_tile_func.pl
 
 cave_sprite.d cave_sprite.o: $(cave_sprite_func.h)
 
-gba.d gba.o: $(srcdir)burn/drv/gba/gba.h $(srcdir)burn/drv/gba/gbacpu.h $(srcdir)burn/drv/gba/gbagpio.h $(srcdir)burn/drv/gba/gbacart.h $(srcdir)burn/drv/gba/gbabus.h $(srcdir)burn/drv/gba/gbatimer.h $(srcdir)burn/drv/gba/gbappu.h $(srcdir)burn/drv/gba/gbappu_worker.h $(srcdir)burn/drv/gba/gbadma.h $(srcdir)burn/drv/gba/gbasio.h $(srcdir)burn/drv/gba/gbaapu.h $(srcdir)burn/drv/gba/gbabios.h
-d_gba.d d_gba.o: $(srcdir)burn/drv/gba/gba.h $(srcdir)burn/drv/gba/gbacpu.h
 
 $(cave_sprite_func.h):	$(srcdir)dep/scripts/cave_sprite_func.pl
 	@$(srcdir)dep/scripts/cave_sprite_func.pl -o $(cave_sprite_func.h)
@@ -899,3 +897,6 @@ endif
 #
 
 FORCE:
+
+gba.d gba.o: $(srcdir)burn/drv/gba/gba.h $(srcdir)burn/drv/gba/gbacpu.h $(srcdir)burn/drv/gba/gbagpio.h $(srcdir)burn/drv/gba/gbacart.h $(srcdir)burn/drv/gba/gbabus.h $(srcdir)burn/drv/gba/gbatimer.h $(srcdir)burn/drv/gba/gbappu.h $(srcdir)burn/drv/gba/gbappu_worker.h $(srcdir)burn/drv/gba/gbadma.h $(srcdir)burn/drv/gba/gbasio.h $(srcdir)burn/drv/gba/gbaapu.h $(srcdir)burn/drv/gba/gbabios.h
+d_gba.d d_gba.o: $(srcdir)burn/drv/gba/gba.h $(srcdir)burn/drv/gba/gbacpu.h

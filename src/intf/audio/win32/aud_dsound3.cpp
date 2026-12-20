@@ -330,7 +330,7 @@ static int DxSoundInit()
 	lpDsNotify->Release();
 	free(lpPositionNotify);
 
-	// Note: +2 is a hacky work-around for crashy Midway games (mk2, etc) via Kaillera
+	// Note: +2 is a hacky work-around for crashy Midway games (mk2, etc) via legacy
 	nAudNextSound = (short*)malloc(nAudSegLen << (2 + 2));		// The next sound block to put in the stream
 	if (nAudNextSound == NULL) {
 		DxSoundExit();

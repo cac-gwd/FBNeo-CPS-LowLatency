@@ -265,6 +265,10 @@ static UINT8 CpsReadPort(const UINT32 ia)
 	}
 	if (ia == 0x018) {
 		d = (UINT8)~Inp018;
+#if defined(BUILD_WIN32)
+        if (Cps==1 && LatencyTrace::Recording() && LatencyTrace::FirstRead(5))
+            LatencyTrace::Add(LatencyTrace::Event::CpsRead,ia,d,SekTotalCycles());
+#endif
 		return d;
 	}
 	if (ia == 0x019) {
@@ -394,6 +398,10 @@ static UINT8 CpsReadPort(const UINT32 ia)
 		}
 		if (ia == 0x177) {
 			d = (UINT8)~Inp177;
+#if defined(BUILD_WIN32)
+        if (Cps==1 && LatencyTrace::Recording() && LatencyTrace::FirstRead(6))
+            LatencyTrace::Add(LatencyTrace::Event::CpsRead,ia,d,SekTotalCycles());
+#endif
 			return d;
 		}		
 		if (ia == 0x179) {
@@ -817,9 +825,9 @@ INT32 CpsRwGetInp()
 	}
 
 #if defined(BUILD_WIN32)
-	if (LatencyTrace::Recording()) {
+	if (!bBurnRunAheadFrame && LatencyTrace::Recording()) {
 		const UINT32 ports = UINT32(Inp000) | (UINT32(Inp001) << 8) |
-			(UINT32(Inp020) << 16) | (UINT32(Inp011) << 24);
+			(UINT32(Cps==1 ? Inp018 : Inp020) << 16) | (UINT32(Cps==1 ? Inp177 : Inp011) << 24);
 		LatencyTrace::Ports(ports);
 	}
 #endif

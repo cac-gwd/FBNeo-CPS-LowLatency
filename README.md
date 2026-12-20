@@ -1,99 +1,56 @@
 # FBNeo CPS Low Latency for Windows
 
-[Japanese guide](cps-low-latency/README-ja.md) | [Windows x64 download](https://github.com/cac-gwd/FBNeo-CPS-LowLatency/releases)
+**v0.2.0-preview · Windows x64 · unofficial, offline build**  
+[日本語](README-ja.md) · [Releases](https://github.com/cac-gwd/FBNeo-CPS-LowLatency/releases) · [Official FBNeo](https://github.com/finalburnneo/FBNeo)
 
-# FinalBurn Neo
-Official Forum: https://neo-source.com
+An independent modification of FinalBurn Neo focused on offline CPS fighting games. Team FB Neo did not publish or endorse this build. No game ROMs, manufacturer BIOS images, CHDs or personal settings are supplied. No replacement firmware is included. Use only game files you have the right to use.
 
-Discord: https://discord.gg/8EGVd9v
+## Play
 
-This is the official repository of FinalBurn Neo, an Emulator for Arcade Games & Select Consoles. It is based on the emulators FinalBurn and old versions of [MAME](https://www.mamedev.org)
+1. On Windows 11 x64, download the **Windows x64 ZIP** and extract the entire folder to a short writable path. The source archive is for developers. Windows PowerShell 5.1, .NET Framework, graphics and sound drivers are required. No Python or MSYS2 is needed to play.
+2. Put compatible game archives in `roms/` beside `Play-FBNeo.cmd`. Keep the ZIP or 7z files intact. Split sets need parent archives. Some games require separately supplied BIOS or other data. An archive filename alone does not guarantee a complete set.
+3. Run **Play-FBNeo.cmd**. Choose English or 日本語 at the top right, search by title, region, revision or ROM ID, and choose **Save and launch**. Save remembers the language. This affects the launcher and run-ahead menu. Other FBNeo menus retain upstream language support.
+4. Use **F5** to assign P1/P2 controls, including coin and start. Use **Misc → Save input mapping now** to keep your mapping. **F6** opens the built-in game browser. Select the exact child set under its parent. Rescan ROMs if necessary. **Alt+Enter** toggles full screen. Direct execution of fbneo64.exe bypasses launcher options.
 
-FBNeo, or FinalBurn Neo, is a multi-system arcade emulator designed for retro gaming enthusiasts. It emulates a wide range of classic arcade games and consoles, such as Capcom CPS-1, CPS-2, CPS-3, Neo Geo, and Sega System 16, among others. FBNeo focuses on accurate emulation and high performance, supporting advanced features like netplay, rewinding, and shader effects. It's a continuation of the FinalBurn and FinalBurn Alpha projects, aiming to provide a comprehensive and user-friendly platform for preserving and enjoying vintage games on modern systems.
+## Recommendations
 
-Use of this program and its source code is subject to the license conditions provided in the [license.txt](/src/license.txt) file in the src folder.
+**Recommended** is the tested value for an exact set. **Setting** shows the current choice. “Recommended (1F)” follows the table. “1F” fixes the depth even if the recommendation changes. Choose 0F to disable prediction, 1F for a one-frame preview, or 2F for a two-frame preview at higher CPU cost. Use **Use recommended** then save to reset one entry. **Restore all recommendations** asks for confirmation and clears all overrides, including the default for unverified CPS2 games.
 
-# Work in Progress builds
-You can download the latest builds by clicking on the badge below. Please note that the downloads might not be available immediately after a new commit. As this build is of the last commit occasionally you might run into incomplete code, crashes or other issues that [official releases](https://github.com/finalburnneo/FBNeo/releases) will not have.
+The catalog has 506 identifiers. Only the 17 exact sets below were evaluated on the development system. Only catalogued local sets appear in the launcher alongside the verified sets. Use F6 for other supported sets. Other revisions and regions do not inherit a verified badge. Unverified eligible CPS2 games start at 0F unless you set an override or change their default. Unverified CPS1/CPS3 sets remain at 0F.
 
-[![nightly-release](https://github.com/finalburnneo/FBNeo/actions/workflows/nightly-release.yml/badge.svg)](https://github.com/finalburnneo/FBNeo/releases/tag/latest)
+| Game | Board | ROM ID | Japan revision | Recommended |
+|---|---|---|---|---:|
+| Street Fighter II: The World Warrior | CPS1 | sf2j | 911210 B-13 | 2F |
+| Street Fighter II': Champion Edition | CPS1 | sf2cejc | 920803 | 2F |
+| Street Fighter II' Turbo: Hyper Fighting | CPS1 | sf2hfj | 921209 | 2F |
+| Super Street Fighter II: The New Challengers | CPS2 | ssf2j | 931005 | 2F |
+| Super Street Fighter II X: Grand Master Challenge | CPS2 | ssf2xj | 940311 | 2F |
+| Hyper Street Fighter II: The Anniversary Edition | CPS2 | hsf2j | 040202 | 2F |
+| Street Fighter Zero | CPS2 | sfzj | 950727 | 0F |
+| Street Fighter Zero 2 | CPS2 | sfz2j | 960430 | 1F |
+| Street Fighter Zero 3 | CPS2 | sfz3j | 980904 | 1F |
+| Vampire: The Night Warriors | CPS2 | vampj | 940705 | 2F |
+| Vampire Hunter: Darkstalkers' Revenge | CPS2 | vhuntj | 950316 | 1F |
+| Vampire Savior: The Lord of Vampire | CPS2 | vsavj | 970519 | 1F |
+| Vampire Savior 2: The Lord of Vampire | CPS2 | vsav2 | 970913 | 1F |
+| Vampire Hunter 2: Darkstalkers Revenge | CPS2 | vhunt2 | 970929 | 1F |
+| Street Fighter III: New Generation | CPS3 | sfiiij | 970204 | 1F |
+| Street Fighter III 2nd Impact: Giant Attack | CPS3 | sfiii2j | 970930 | 1F |
+| Street Fighter III 3rd Strike: Fight for the Future | CPS3 | sfiii3nr1 | 990512 NO CD | 1F |
 
-# Ports
+## Timing and limits
 
-macOS [build instructions](README-macOS.md) and [releases](https://github.com/fbn-mac/FBNeo/releases).
+- The previous preview already presented a completed frame during the same RunFrame call. D3D11 windowed and borderless output can now keep that order with supported run-ahead. The supplied configuration uses VSync off and WASAPI 48 kHz. Tearing is possible. Actual display composition depends on Windows, drivers and monitor.
+- Input acquisition was measured after pacing, close to emulation. The existing order is retained. Preview frames reuse current input and restore the committed state. The game does not intentionally run faster. Audio follows the committed timeline.
+- Tests compared predicted images with later committed images at matching frame numbers, plus game memory, state and PCM where available. Predictions can disagree on backgrounds, flashes, gauges and other animation. Choose 0F if accuracy or audio alignment matters most.
+- Four 54,000-frame tests on one PC used the development baseline. One post-startup frame was skipped in Dash Turbo. No Present call failed in those runs. The packaged build has separate compatibility changes listed in the changelog. App timing ends before physical display. No fixed input-to-photon result is promised.
 
-[LibRetro port](https://github.com/libretro/FBNeo) with builds availble via [RetroArch](https://www.retroarch.com/) for a lot of cool platforms.
+## Upgrade and recovery
 
-For SDL1.2 builds just type `make sdl` (requires SDL1.2 and GCC, make, perl and nasm) [instructions](README-SDL.md)
+Extract into a **new folder**. Back up your old config, mappings and saves. Keep the new launcher files together. Copy only your own compatible per-game files from config/games and place your own archives in roms. The previous preview had no recommendation profile. See [CHANGELOG.md](cps-low-latency/CHANGELOG.md) for excluded drivers and filters. Do not replace the new defaults with a full old INI. Recheck device bindings. To reset just run-ahead and language, close FBNeo and rename config/runahead.ini. Invalid profiles fall back to recommendations and 0F for unverified sets. Saving preserves a separate damaged copy.
 
-For SDL2 builds just type `make sdl2` (requires SDL2, SDL2_image, gcc, make, perl and nasm) [instructions](README-SDL.md) 
+## Build and legal
 
-~~Raspberry Pi [build instructions](README-PI.md).~~
+Use the matching full source ZIP. In a clean MSYS2 MINGW64 shell install make, perl and mingw-w64-x86_64-gcc. Run `make -j4 mingw BUILD_X64_EXE=1 SKIPDEPEND=1 RELEASEBUILD=1` from the source root. Use a fresh tree when headers change. Place fbneo64.exe next to the files from cps-low-latency, plus the unmodified src/license.txt. See BUILD.txt for the corresponding revision and checksum.
 
-# Reporting Issues
-
-Please raise an issue on the [project GitHub](https://github.com/finalburnneo/FBNeo/issues) or report on the forums at [Neosource](https://neo-source.com)
-
-# What about FB Alpha?
-
-Many of the developers of this project also worked on FB Alpha. Due to a [controversy](https://www.google.com/search?q=capcom+home+arcade+illegal&oq=capcom+home+arcade+illegal), we no longer do, and recommend that everyone use this emulator instead.
-
-# Contributing
-
-We welcome pull requests and other submissions from anyone. We maintain a list of known bugs and features that would be nice to add on the [issue tracker](https://github.com/finalburnneo/FBNeo/issues), some of which would be a good starting point for new contributors. 
-
-One of the focuses of FBNeo is ensuring that the codebase is compilable on older systems. This is for many reasons, not least because older hardware still has a use outside of landfill or being stored in a recycling center, but also it can be a lot of fun porting and running FBNeo to other platforms. Currently, this means we will always aim for [C++03 compliance](https://en.wikipedia.org/wiki/C%2B%2B03) as a minimum. Any pull requests should keep this in mind!
-
-## Notes on Contributions
-
-In the root of the source tree there is an [.editorconfig](https://editorconfig.org/) that mandates:
-
-* tabs for indentation
-* tabs use 4 columns
-
-Please see the following function for some ideas on how naming, brackets and braces should be
-
-
-```
-void FunctionName(UINT8 var1, UINT16 var2)
-{
-	UINT64 result;
-	if (var1 * var2 >= 10) {
-		result = var1 * var2;
-	} else {
-		result = var1;
-	}
-}
-
-```
-## Source tree structure
-
-The source for FBNeo is layed out in a similar way to how things were in the days of the original FinalBurn. It's just that there are now more directories and source files as the emulator has grown significantly.
-```
-src/
---/burn			<-- This is where the emulation code lives
-----/devices		<-- This is where emulated devices (EEPROMS, etc) live
-----/drv		<-- This is where the drivers for Games and Systems live
-----/snd		<-- This is where the emulation for sound chips and other sound generating devices live
---/burner		<-- This is where the frontend code lives
---/cpu			<-- This is where the CPU emulation lives
---/dep			<-- This is where external dependencies live (such as libpng)
---/intf			<-- This is where the platform specific code for each platform that FBNeo supports live (e.g. Video and Sound output)
-```
-## Porting FBNeo to different systems
-
-In the main source tree, you will see in the intf directory various implementations for different platforms. You should look in here when porting to new platforms. We also encourage new ports, and are happy to have them merged in to the main sourcetree. There is probably a project there for someone to re-implement some of the older ports using the intf standard, should they want to.
-
-For portability we define the following types
-```
-unsigned char   UINT8;
-signed char     INT8;
-unsigned short	UINT16;
-signed short	INT16;
-unsigned int	UINT32;
-signed int      INT32;
-signed int64	INT64;
-unsigned int64  UINT64;
-
-```
-It is recommended that you take a look at the other #defines and structs in the header files in Burn and Burner, and don't forget that some of the existing code in the intf directory will come in handy for new ports. 
+Non-commercial use only. No fundraising for this derivative. Preserve the full license, credits and applicable notices, publish modifications and supply the complete corresponding source with any redistribution. See license.txt (src/license.txt in source), [THIRD-PARTY.md](cps-low-latency/THIRD-PARTY.md) and licenses/. Credits include Team FB Neo, Dave, Nicola Salmoria, MAME contributors, Karl Stenerud and the component authors listed there.

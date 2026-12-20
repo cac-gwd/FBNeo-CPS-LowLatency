@@ -1,0 +1,507 @@
+﻿Id,Parent,Board,TitleEN,Version
+1941,1941,CPS1,1941: Counter Attack,World 900227
+1941r1,1941,CPS1,1941: Counter Attack,World
+1941u,1941,CPS1,1941: Counter Attack,USA 900227
+1941j,1941,CPS1,1941: Counter Attack,Japan
+3wonders,3wonders,CPS1,Three Wonders,World 910520
+3wondersr1,3wonders,CPS1,Three Wonders,World 910513
+3wondersu,3wonders,CPS1,Three Wonders,USA 910520
+wonder3,3wonders,CPS1,Wonder 3,Japan 910520
+captcomm,captcomm,CPS1,Captain Commando,World 911202
+captcommr1,captcomm,CPS1,Captain Commando,World 911014
+captcommu,captcomm,CPS1,Captain Commando,USA 910928
+captcommj,captcomm,CPS1,Captain Commando,Japan 911202
+captcommjr1,captcomm,CPS1,Captain Commando,Japan 910928
+cawing,cawing,CPS1,Carrier Air Wing,World 901012
+cawingr1,cawing,CPS1,Carrier Air Wing,World 901009
+cawingu,cawing,CPS1,Carrier Air Wing,USA 901130
+cawingur1,cawing,CPS1,Carrier Air Wing,USA 901012
+cawingj,cawing,CPS1,U.S. Navy,Japan 901012
+cawingjr,cawing,CPS1,U.S. Navy,Japan Resale Ver. 901130
+cps1demo,cps1demo,CPS1,Chaos Demo,CPS-1
+cworld2j,cworld2j,CPS1,Adventure Quiz Capcom World 2,Japan 920611
+cworld2ja,cworld2j,CPS1,Adventure Quiz Capcom World 2,"Japan 920611, B-Board 90629B-3, no battery"
+cworld2jb,cworld2j,CPS1,Adventure Quiz Capcom World 2,"Japan 920611, B-Board 91634B-2"
+dino,dino,CPS1,Cadillacs and Dinosaurs,World 930201
+dinoa,dino,CPS1,Cadillacs and Dinosaurs,Asia TW 930223
+dinoj,dino,CPS1,Cadillacs: Kyouryuu Shin Seiki,Japan 930201
+dinou,dino,CPS1,Cadillacs and Dinosaurs,USA 930201
+dynwar,dynwar,CPS1,Dynasty Wars,"USA, B-Board 89624B-?"
+dynwara,dynwar,CPS1,Dynasty Wars,"USA, B-Board 88622B-3"
+dynwarj,dynwar,CPS1,Tenchi wo Kurau,Japan
+dynwarjr,dynwar,CPS1,Tenchi wo Kurau,Japan Resale Ver.
+ffight,ffight,CPS1,Final Fight,"World, set 1"
+ffighta,ffight,CPS1,Final Fight,"World, set 2"
+ffightu,ffight,CPS1,Final Fight,"USA, set 1"
+ffightu1,ffight,CPS1,Final Fight,"USA, set 2"
+ffightu2,ffight,CPS1,Final Fight,"USA, set 3"
+ffightua,ffight,CPS1,Final Fight,USA 900112
+ffightub,ffight,CPS1,Final Fight,USA 900424
+ffightuc,ffight,CPS1,Final Fight,USA 900613
+ffightj,ffight,CPS1,Final Fight,Japan
+ffightj1,ffight,CPS1,Final Fight,Japan 900112
+ffightj2,ffight,CPS1,Final Fight,Japan 900305
+ffightj3,ffight,CPS1,Final Fight,Japan 900405
+ffightj4,ffight,CPS1,Final Fight,Japan 900613
+forgottn,forgottn,CPS1,Forgotten Worlds,"World, newer"
+forgottna,forgottn,CPS1,Forgotten Worlds,World
+forgottnu,forgottn,CPS1,Forgotten Worlds,"USA, B-Board 88621B-2, Rev. C"
+forgottnua,forgottn,CPS1,Forgotten Worlds,"USA, B-Board 88618B-2, Rev. A"
+forgottnuaa,forgottn,CPS1,Forgotten Worlds,"USA, B-Board 88618B-2, Rev. AA"
+forgottnuc,forgottn,CPS1,Forgotten Worlds,"USA, B-Board 88618B-2, Rev. C"
+forgottnue,forgottn,CPS1,Forgotten Worlds,"USA, B-Board 88618B-2, Rev. E"
+forgottnj,forgottn,CPS1,Forgotten Worlds,Japan) (English prototype
+lostwrld,forgottn,CPS1,Lost Worlds,Japan
+lostwrldo,forgottn,CPS1,Lost Worlds,Japan Old Ver.
+ganbare,ganbare,CPS1,Ganbare! Marine Kun,Japan 2K0411
+ghouls,ghouls,CPS1,Ghouls'n Ghosts,World
+ghoulsu,ghouls,CPS1,Ghouls'n Ghosts,USA
+daimakai,ghouls,CPS1,Daimakaimura,Japan
+daimakair,ghouls,CPS1,Daimakaimura,Japan Resale Ver.
+gulunpa,gulunpa,CPS1,Gulun.Pa!,Japan 931220 L) (prototype
+mpumpkin,mpumpkin,CPS1,Magical Pumpkin: Puroland de Daibouken,Japan 960712
+knights,knights,CPS1,Knights of the Round,World 911127
+knightsu,knights,CPS1,Knights of the Round,USA 911127
+knightsj,knights,CPS1,Knights of the Round,"Japan 911127, B-Board 91634B-2"
+knightsja,knights,CPS1,Knights of the Round,"Japan 911127, B-Board 89625B-1"
+kod,kod,CPS1,The King of Dragons,World 910805
+kodr1,kod,CPS1,The King of Dragons,World 910711
+kodr2,kod,CPS1,The King of Dragons,World 910731
+kodu,kod,CPS1,The King of Dragons,USA 910910
+kodj,kod,CPS1,The King of Dragons,"Japan 910805, B-Board 90629B-3"
+kodja,kod,CPS1,The King of Dragons,"Japan 910805, B-Board 89625B-1"
+megaman,megaman,CPS1,Mega Man: The Power Battle,"CPS1, USA 951006"
+megamana,megaman,CPS1,Mega Man: The Power Battle,"CPS1, Asia 951006"
+rockmanj,megaman,CPS1,Rockman: The Power Battle,"CPS1, Japan 950922"
+mercs,mercs,CPS1,Mercs,World 900302
+mercsu,mercs,CPS1,Mercs,USA 900608
+mercsur1,mercs,CPS1,Mercs,USA 900302
+mercsj,mercs,CPS1,Senjou no Ookami II,Japan 900302
+msword,msword,CPS1,Magic Sword: Heroic Fantasy,World 900725
+mswordr1,msword,CPS1,Magic Sword: Heroic Fantasy,World 900623
+mswordj,msword,CPS1,Magic Sword: Heroic Fantasy,Japan 900623
+mswordu,msword,CPS1,Magic Sword: Heroic Fantasy,USA 900725
+mtwins,mtwins,CPS1,Mega Twins,World 900619
+chikij,mtwins,CPS1,Chiki Chiki Boys,Japan 900619
+nemo,nemo,CPS1,Nemo,World 901130
+nemor1,nemo,CPS1,Nemo,World 901109
+nemoj,nemo,CPS1,Nemo,"Japan 901120, 88622B-3 ROM board"
+nemoja,nemo,CPS1,Nemo,"Japan 901120, 89625B-1 ROM board"
+pang3,pang3,CPS1,Pang! 3,Europe 950601
+pang3r1,pang3,CPS1,Pang! 3,Europe 950511
+pang3r1a,pang3,CPS1,Pang! 3,"Europe 950511, alt"
+pang3j,pang3,CPS1,Pang! 3: Kaitou Tachi no Karei na Gogo,Japan 950511
+pnickj,pnickj,CPS1,Pnickies,Japan 940608
+pokonyan,pokonyan,CPS1,Pokonyan! Balloon,Japan 940322
+punisher,punisher,CPS1,The Punisher,World 930422
+punisheru,punisher,CPS1,The Punisher,USA 930422
+punisherj,punisher,CPS1,The Punisher,Japan 930422
+punisherh,punisher,CPS1,The Punisher,Hispanic 930422
+qad,qad,CPS1,Quiz & Dragons: Capcom Quiz Game,USA 920701
+qadjr,qad,CPS1,Quiz & Dragons: Capcom Quiz Game,Japan Resale Ver. 940921
+qtono2j,qtono2j,CPS1,Quiz Tonosama no Yabou 2: Zenkoku-ban,Japan 950123
+sf2,sf2,CPS1,Street Fighter II: The World Warrior,World 910522
+sf2ea,sf2,CPS1,Street Fighter II: The World Warrior,World 910204
+sf2eb,sf2,CPS1,Street Fighter II: The World Warrior,World 910214
+sf2ed,sf2,CPS1,Street Fighter II: The World Warrior,World 910318
+sf2ee,sf2,CPS1,Street Fighter II: The World Warrior,World 910228
+sf2ef,sf2,CPS1,Street Fighter II: The World Warrior,World 910411
+sf2em,sf2,CPS1,Street Fighter II: The World Warrior,World 910129
+sf2en,sf2,CPS1,Street Fighter II: The World Warrior,"World 910204, conversion"
+sf2ly,sf2,CPS1,Street Fighter II: The World Warrior,"with bosses like Champion Edition, Japan 910522, CPS-B-11"
+sf2ua,sf2,CPS1,Street Fighter II: The World Warrior,USA 910206
+sf2ub,sf2,CPS1,Street Fighter II: The World Warrior,USA 910214
+sf2uc,sf2,CPS1,Street Fighter II: The World Warrior,USA 910306
+sf2ud,sf2,CPS1,Street Fighter II: The World Warrior,USA 910318
+sf2ue,sf2,CPS1,Street Fighter II: The World Warrior,USA 910228
+sf2uf,sf2,CPS1,Street Fighter II: The World Warrior,USA 910411
+sf2ug,sf2,CPS1,Street Fighter II: The World Warrior,"USA 910522, Rev. G"
+sf2uh,sf2,CPS1,Street Fighter II: The World Warrior,"USA 910522, Rev. H"
+sf2ui,sf2,CPS1,Street Fighter II: The World Warrior,"USA 910522, Rev. I"
+sf2uk,sf2,CPS1,Street Fighter II: The World Warrior,USA 911101
+sf2um,sf2,CPS1,Street Fighter II: The World Warrior,USA 920312
+sf2j,sf2,CPS1,Street Fighter II: The World Warrior,"Japan 911210, CPS-B-13"
+sf2j17,sf2,CPS1,Street Fighter II: The World Warrior,"Japan 911210, CPS-B-17"
+sf2ja,sf2,CPS1,Street Fighter II: The World Warrior,Japan 910214
+sf2jc,sf2,CPS1,Street Fighter II: The World Warrior,Japan 910306
+sf2jf,sf2,CPS1,Street Fighter II: The World Warrior,Japan 910411
+sf2jh,sf2,CPS1,Street Fighter II: The World Warrior,Japan 910522
+sf2jl,sf2,CPS1,Street Fighter II: The World Warrior,Japan 920312
+sf2jla,sf2,CPS1,Street Fighter II: The World Warrior,"Japan 911210, Rev. L"
+sf2ce,sf2ce,CPS1,Street Fighter II': Champion Edition,World 920513
+sf2ceea,sf2ce,CPS1,Street Fighter II': Champion Edition,World 920313
+sf2ceec,sf2ce,CPS1,Street Fighter II': Champion Edition,World 920803
+sf2ceja,sf2ce,CPS1,Street Fighter II': Champion Edition,Japan 920322
+sf2cejb,sf2ce,CPS1,Street Fighter II': Champion Edition,Japan 920513
+sf2cejc,sf2ce,CPS1,Street Fighter II': Champion Edition,Japan 920803
+sf2ceua,sf2ce,CPS1,Street Fighter II': Champion Edition,USA 920313
+sf2ceub,sf2ce,CPS1,Street Fighter II': Champion Edition,USA 920513
+sf2ceuc,sf2ce,CPS1,Street Fighter II': Champion Edition,USA 920803
+sf2cet,sf2ce,CPS1,Street Fighter II': Champion Edition,Taiwan 920313
+sf2hf,sf2hf,CPS1,Street Fighter II': Hyper Fighting,World 921209
+sf2hfu,sf2hf,CPS1,Street Fighter II': Hyper Fighting,USA 921209
+sf2hfj,sf2hf,CPS1,Street Fighter II' Turbo: Hyper Fighting,Japan 921209
+sfzch,sfzch,CPS1,Street Fighter Zero,"CPS Changer, Japan 951020"
+sfzcha,sfzch,CPS1,Street Fighter Zero,"CPS Changer, Japan 040820"
+slammast,slammast,CPS1,Saturday Night Slam Masters,World 930713
+slammastu,slammast,CPS1,Saturday Night Slam Masters,USA 930713
+mbomberj,slammast,CPS1,Muscle Bomber: The Body Explosion,Japan 930713
+mbombrd,mbombrd,CPS1,Muscle Bomber Duo: Ultimate Team Battle,World 931206
+mbombrdj,mbombrd,CPS1,Muscle Bomber Duo: Heat Up Warriors,Japan 931206
+strider,strider,CPS1,Strider,"USA, B-Board 89624B-2"
+striderua,strider,CPS1,Strider,"USA, B-Board 89624B-3"
+striderjr,strider,CPS1,Strider Hiryu,Japan Resale Ver.
+striderj,strider,CPS1,Strider Hiryu,Japan
+unsquad,unsquad,CPS1,U.N. Squadron,USA
+area88,unsquad,CPS1,Area 88,Japan
+area88r,unsquad,CPS1,Area 88,Japan Resale Ver.
+varth,varth,CPS1,Varth: Operation Thunderstorm,World 920714
+varthr1,varth,CPS1,Varth: Operation Thunderstorm,World 920612
+varthj,varth,CPS1,Varth: Operation Thunderstorm,Japan 920714
+varthjr,varth,CPS1,Varth: Operation Thunderstorm,Japan Resale Ver. 920714
+varthu,varth,CPS1,Varth: Operation Thunderstorm,USA 920612
+willow,willow,CPS1,Willow,World
+willowu,willow,CPS1,Willow,USA
+willowuo,willow,CPS1,Willow,USA Old Ver.
+willowj,willow,CPS1,Willow,Japan
+wof,wof,CPS1,Warriors of Fate,World 921031
+wofr1,wof,CPS1,Warriors of Fate,World 921002
+wofu,wof,CPS1,Warriors of Fate,USA 921031
+wofj,wof,CPS1,Tenchi wo Kurau II: Sekiheki no Tatakai,Japan 921031
+wofa,wof,CPS1,Sangokushi II,Asia 921005
+wofch,wofch,CPS1,Tenchi wo Kurau II: Sekiheki no Tatakai,"CPS Changer, Japan 921031"
+cps1frog,cps1frog,CPS1,Frog Feast,CPS-1
+sfach,sfzch,CPS1,Street Fighter Alpha: Warriors' Dreams,"CPS Changer, Publicity USA 950727"
+sfzbch,sfzch,CPS1,Street Fighter Zero,"CPS Changer, Brazil 950727"
+sf2hfsce,sf2hf,CPS1,Street Fighter II': Hyper Fighting,"Sr. SF Champion Edition v1.4, Hack"
+19xx,19xx,CPS2,19XX: The War Against Destiny,Europe 960104
+19xxu,19xx,CPS2,19XX: The War Against Destiny,USA 951207
+19xxa,19xx,CPS2,19XX: The War Against Destiny,Asia 960104
+19xxar1,19xx,CPS2,19XX: The War Against Destiny,Asia 951207
+19xxb,19xx,CPS2,19XX: The War Against Destiny,Brazil 951218
+19xxh,19xx,CPS2,19XX: The War Against Destiny,Hispanic 951218
+19xxj,19xx,CPS2,19XX: The War Against Destiny,"Japan 960104, yellow case"
+19xxjr1,19xx,CPS2,19XX: The War Against Destiny,Japan 951225
+19xxjr2,19xx,CPS2,19XX: The War Against Destiny,Japan 951207
+1944,1944,CPS2,1944: The Loop Master,Europe 000620
+1944u,1944,CPS2,1944: The Loop Master,USA 000620
+1944j,1944,CPS2,1944: The Loop Master,Japan 000620
+armwar,armwar,CPS2,Armored Warriors,Europe 941024
+armwarb,armwar,CPS2,Armored Warriors,Brazil 941024
+armwarr1,armwar,CPS2,Armored Warriors,Europe 941011
+armwaru,armwar,CPS2,Armored Warriors,USA 941024
+armwaru1,armwar,CPS2,Armored Warriors,USA 940920
+pgear,armwar,CPS2,Powered Gear: Strategic Variant Armor Equipment,Japan 941024
+pgearr1,armwar,CPS2,Powered Gear: Strategic Variant Armor Equipment,Japan 940916
+armwara,armwar,CPS2,Armored Warriors,Asia 941024
+armwarar1,armwar,CPS2,Armored Warriors,Asia 940920
+avsp,avsp,CPS2,Alien vs. Predator,Europe 940520
+avspa,avsp,CPS2,Alien vs. Predator,Asia 940520
+avsph,avsp,CPS2,Alien vs. Predator,Hispanic 940520
+avspj,avsp,CPS2,Alien vs. Predator,Japan 940520
+avspu,avsp,CPS2,Alien vs. Predator,USA 940520
+batcir,batcir,CPS2,Battle Circuit,Europe 970319
+batcira,batcir,CPS2,Battle Circuit,Asia 970319
+batcirj,batcir,CPS2,Battle Circuit,Japan 970319
+choko,choko,CPS2,Janpai Puzzle Choukou,Japan 010820
+csclub,csclub,CPS2,Capcom Sports Club,Europe 971017
+csclub1,csclub,CPS2,Capcom Sports Club,Europe 970722
+cscluba,csclub,CPS2,Capcom Sports Club,Asia 970722
+csclubh,csclub,CPS2,Capcom Sports Club,Hispanic 970722
+csclubj,csclub,CPS2,Capcom Sports Club,Japan 970722
+csclubjy,csclub,CPS2,Capcom Sports Club,"Japan 970722, yellow case"
+cybots,cybots,CPS2,Cyberbots: Fullmetal Madness,Europe 950424
+cybotsj,cybots,CPS2,Cyberbots: Fullmetal Madness,Japan 950420
+cybotsu,cybots,CPS2,Cyberbots: Fullmetal Madness,USA 950424
+ddsom,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Europe 960619
+ddsomr1,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Europe 960223
+ddsomr2,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Europe 960209
+ddsomr3,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Europe 960208
+ddsoma,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Asia 960619
+ddsomar1,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Asia 960208
+ddsomb,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Brazil 960223
+ddsomh,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Hispanic 960223
+ddsomj,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Japan 960619
+ddsomjr1,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Japan 960223
+ddsomjr2,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,Japan 960206
+ddsomu,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,USA 960619
+ddsomur1,ddsom,CPS2,Dungeons & Dragons: Shadow over Mystara,USA 960209
+ddtod,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,Europe 940412
+ddtodr1,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,Europe 940113
+ddtoda,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,Asia 940412
+ddtodar1,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,Asia 940113
+ddtodh,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,Hispanic 940412
+ddtodhr1,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,Hispanic 940125
+ddtodhr2,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,Hispanic 940113
+ddtodj,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,Japan 940412
+ddtodjr1,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,Japan 940125
+ddtodjr2,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,Japan 940113
+ddtodu,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,USA 940125
+ddtodur1,ddtod,CPS2,Dungeons & Dragons: Tower of Doom,USA 940113
+dimahoo,dimahoo,CPS2,Dimahoo,Europe 000121
+gmahou,dimahoo,CPS2,Great Mahou Daisakusen,Japan 000121
+dimahoou,dimahoo,CPS2,Dimahoo,USA 000121
+dstlk,dstlk,CPS2,Darkstalkers: The Night Warriors,Europe 940705
+dstlka,dstlk,CPS2,Darkstalkers: The Night Warriors,Asia 940705
+dstlkb,dstlk,CPS2,Darkstalkers: The Night Warriors,Brazil 940818
+dstlkh,dstlk,CPS2,Darkstalkers: The Night Warriors,Hispanic 940818
+dstlku,dstlk,CPS2,Darkstalkers: The Night Warriors,USA 940818
+dstlkur1,dstlk,CPS2,Darkstalkers: The Night Warriors,USA 940705
+vampj,dstlk,CPS2,Vampire: The Night Warriors,Japan 940705
+vampja,dstlk,CPS2,Vampire: The Night Warriors,Japan 940705 alt
+vampjr1,dstlk,CPS2,Vampire: The Night Warriors,Japan 940630
+ecofghtr,ecofghtr,CPS2,Eco Fighters,World 931203
+ecofghtra,ecofghtr,CPS2,Eco Fighters,Asia 931203
+ecofghtrh,ecofghtr,CPS2,Eco Fighters,Hispanic 931203
+ecofghtru,ecofghtr,CPS2,Eco Fighters,USA 940215
+ecofghtru1,ecofghtr,CPS2,Eco Fighters,USA 931203
+uecology,ecofghtr,CPS2,Ultimate Ecology,Japan 931203
+gigawing,gigawing,CPS2,Giga Wing,USA 990222
+gigawinga,gigawing,CPS2,Giga Wing,Asia 990222
+gigawingb,gigawing,CPS2,Giga Wing,Brazil 990222
+gigawingh,gigawing,CPS2,Giga Wing,Hispanic 990222
+gigawingj,gigawing,CPS2,Giga Wing,Japan 990223
+hsf2,hsf2,CPS2,Hyper Street Fighter II: The Anniversary Edition,USA 040202
+hsf2a,hsf2,CPS2,Hyper Street Fighter II: The Anniversary Edition,Asia 040202
+hsf2j,hsf2,CPS2,Hyper Street Fighter II: The Anniversary Edition,Japan 040202
+hsf2j1,hsf2,CPS2,Hyper Street Fighter II: The Anniversary Edition,Japan 040123
+hsf2j2,hsf2,CPS2,Hyper Street Fighter II: The Anniversary Edition,Japan 031222
+jyangoku,jyangoku,CPS2,Jyangokushi: Haoh no Saihai,Japan 990527
+megaman2,megaman2,CPS2,Mega Man 2: The Power Fighters,USA 960708
+megaman2a,megaman2,CPS2,Mega Man 2: The Power Fighters,Asia 960708
+megaman2h,megaman2,CPS2,Mega Man 2: The Power Fighters,Hispanic 960712
+rockman2j,megaman2,CPS2,Rockman 2: The Power Fighters,Japan 960708
+mmancp2u,megaman,CPS2,Mega Man: The Power Battle,"CPS2, USA 951006, SAMPLE Version"
+mmancp2ur1,megaman,CPS2,Mega Man: The Power Battle,"CPS2, USA 950926, SAMPLE Version"
+mmancp2ur2,megaman,CPS2,Mega Man: The Power Battle,"CPS2, USA 950925, SAMPLE Version"
+rmancp2j,megaman,CPS2,Rockman: The Power Battle,"CPS2, Japan 950922"
+mmatrix,mmatrix,CPS2,Mars Matrix: Hyper Solid Shooting,USA 000412
+mmatrixa,mmatrix,CPS2,Mars Matrix: Hyper Solid Shooting,Asia 000412
+mmatrixj,mmatrix,CPS2,Mars Matrix: Hyper Solid Shooting,Japan 000412
+mpang,mpang,CPS2,Mighty! Pang,Europe 001010
+mpangr1,mpang,CPS2,Mighty! Pang,Europe 000925
+mpangu,mpang,CPS2,Mighty! Pang,USA 001010
+mpangj,mpang,CPS2,Mighty! Pang,Japan 001011
+mpanga,mpang,CPS2,Mighty! Pang,Asia 001010
+msh,msh,CPS2,Marvel Super Heroes,Europe 951024
+msha,msh,CPS2,Marvel Super Heroes,Asia 951024
+mshb,msh,CPS2,Marvel Super Heroes,Brazil 951117
+mshbr1,msh,CPS2,Marvel Super Heroes,Brazil 951024
+mshh,msh,CPS2,Marvel Super Heroes,Hispanic 951117
+mshj,msh,CPS2,Marvel Super Heroes,Japan 951117
+mshjr1,msh,CPS2,Marvel Super Heroes,Japan 951024
+mshu,msh,CPS2,Marvel Super Heroes,USA 951024
+mshvsf,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,Europe 970625
+mshvsfa,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,Asia 970625
+mshvsfa1,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,Asia 970620
+mshvsfb,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,Brazil 970827
+mshvsfb1,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,Brazil 970625
+mshvsfh,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,Hispanic 970625
+mshvsfj,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,Japan 970707
+mshvsfj1,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,Japan 970702
+mshvsfj2,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,Japan 970625
+mshvsfu,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,USA 970827
+mshvsfu1,mshvsf,CPS2,Marvel Super Heroes Vs. Street Fighter,USA 970625
+mvsc,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,Europe 980123
+mvscr1,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,Europe 980112
+mvsca,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,Asia 980123
+mvscar1,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,Asia 980112
+mvscb,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,Brazil 980123
+mvsch,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,Hispanic 980123
+mvscj,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,Japan 980123
+mvscjr1,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,Japan 980112
+mvscu,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,USA 980123
+mvscur1,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,USA 971222
+mvscjsing,mvsc,CPS2,Marvel Vs. Capcom: Clash of Super Heroes,Japan 980123) (Single PCB
+nwarr,nwarr,CPS2,Night Warriors: Darkstalkers' Revenge,Europe 950316
+nwarra,nwarr,CPS2,Night Warriors: Darkstalkers' Revenge,Asia 950302
+nwarrb,nwarr,CPS2,Night Warriors: Darkstalkers' Revenge,Brazil 950403
+nwarrh,nwarr,CPS2,Night Warriors: Darkstalkers' Revenge,Hispanic 950403
+nwarru,nwarr,CPS2,Night Warriors: Darkstalkers' Revenge,USA 950406
+vhuntj,nwarr,CPS2,Vampire Hunter: Darkstalkers' Revenge,Japan 950316
+vhuntjr1s,nwarr,CPS2,Vampire Hunter: Darkstalkers' Revenge,Japan 950307 stop version
+vhuntjr1,nwarr,CPS2,Vampire Hunter: Darkstalkers' Revenge,Japan 950307
+vhuntjr2,nwarr,CPS2,Vampire Hunter: Darkstalkers' Revenge,Japan 950302
+progear,progear,CPS2,Progear,Europe 010117
+progearu,progear,CPS2,Progear,USA 010117
+progeara,progear,CPS2,Progear,Asia 010117
+progearj,progear,CPS2,Progear no Arashi,Japan 010117
+pzloop2,pzloop2,CPS2,Puzz Loop 2,Europe 010302
+pzloop2j,pzloop2,CPS2,Puzz Loop 2,Japan 010226
+pzloop2jr1,pzloop2,CPS2,Puzz Loop 2,Japan 010205
+qndream,qndream,CPS2,Quiz Nanairo Dreams: Nijiirochou no Kiseki,Japan 960826
+ringdest,ringdest,CPS2,Ring of Destruction: Slammasters II,Europe 940902
+smbomb,ringdest,CPS2,Super Muscle Bomber: The International Blowout,Japan 940831
+smbombr1,ringdest,CPS2,Super Muscle Bomber: The International Blowout,Japan 940808
+ringdesta,ringdest,CPS2,Ring of Destruction: Slammasters II,Asia 940831
+ringdesth,ringdest,CPS2,Ring of Destruction: Slammasters II,Hispanic 940902
+ringdestb,ringdest,CPS2,Ring of Destruction: Slammasters II,Brazil 940902
+sfa,sfa,CPS2,Street Fighter Alpha: Warriors' Dreams,Europe 950727
+sfar1,sfa,CPS2,Street Fighter Alpha: Warriors' Dreams,Europe 950718
+sfar2,sfa,CPS2,Street Fighter Alpha: Warriors' Dreams,Europe 950627
+sfar3,sfa,CPS2,Street Fighter Alpha: Warriors' Dreams,Europe 950605
+sfau,sfa,CPS2,Street Fighter Alpha: Warriors' Dreams,USA 950627
+sfza,sfa,CPS2,Street Fighter Zero,Asia 950627
+sfzar1,sfa,CPS2,Street Fighter Zero,Asia 950605
+sfzb,sfa,CPS2,Street Fighter Zero,Brazil 951109
+sfzbr1,sfa,CPS2,Street Fighter Zero,Brazil 950727
+sfzh,sfa,CPS2,Street Fighter Zero,Hispanic 950718
+sfzhr1,sfa,CPS2,Street Fighter Zero,Hispanic 950627
+sfzj,sfa,CPS2,Street Fighter Zero,Japan 950727
+sfzjr1,sfa,CPS2,Street Fighter Zero,Japan 950627
+sfzjr2,sfa,CPS2,Street Fighter Zero,Japan 950605
+sfa2,sfa2,CPS2,Street Fighter Alpha 2,Europe 960229
+sfa2u,sfa2,CPS2,Street Fighter Alpha 2,USA 960430
+sfa2ur1,sfa2,CPS2,Street Fighter Alpha 2,USA 960306
+sfz2a,sfa2,CPS2,Street Fighter Zero 2,Asia 960227
+sfz2b,sfa2,CPS2,Street Fighter Zero 2,Brazil 960531
+sfz2br1,sfa2,CPS2,Street Fighter Zero 2,Brazil 960304
+sfz2h,sfa2,CPS2,Street Fighter Zero 2,Hispanic 960304
+sfz2j,sfa2,CPS2,Street Fighter Zero 2,Japan 960430
+sfz2jr1,sfa2,CPS2,Street Fighter Zero 2,Japan 960227
+sfz2n,sfa2,CPS2,Street Fighter Zero 2,Oceania 960229
+sfz2al,sfz2al,CPS2,Street Fighter Zero 2 Alpha,Asia 960826
+sfz2alr1,sfz2al,CPS2,Street Fighter Zero 2 Alpha,Asia 960805
+sfz2alb,sfz2al,CPS2,Street Fighter Zero 2 Alpha,Brazil 960813
+sfz2alh,sfz2al,CPS2,Street Fighter Zero 2 Alpha,Hispanic 960813
+sfz2alj,sfz2al,CPS2,Street Fighter Zero 2 Alpha,Japan 960805
+sfa3,sfa3,CPS2,Street Fighter Alpha 3,Europe 980904
+sfa3b,sfa3,CPS2,Street Fighter Alpha 3,Brazil 980629
+sfa3h,sfa3,CPS2,Street Fighter Alpha 3,Hispanic 980904
+sfa3hr1,sfa3,CPS2,Street Fighter Alpha 3,Hispanic 980629
+sfa3u,sfa3,CPS2,Street Fighter Alpha 3,USA 980904
+sfa3ur1,sfa3,CPS2,Street Fighter Alpha 3,USA 980629
+sfa3us,sfa3,CPS2,Street Fighter Alpha 3,"USA 980616, SAMPLE Version"
+sfa3ce,sfa3,CPS2,Street Fighter Alpha 3: Challenger's Edition,
+sfz3a,sfa3,CPS2,Street Fighter Zero 3,Asia 980904
+sfz3ar1,sfa3,CPS2,Street Fighter Zero 3,Asia 980701
+sfz3j,sfa3,CPS2,Street Fighter Zero 3,Japan 980904
+sfz3jr1,sfa3,CPS2,Street Fighter Zero 3,Japan 980727
+sfz3jr2,sfa3,CPS2,Street Fighter Zero 3,Japan 980629
+sgemf,sgemf,CPS2,Super Gem Fighter: Mini Mix,USA 970904
+pfghtj,sgemf,CPS2,Pocket Fighter,Japan 970904
+sgemfa,sgemf,CPS2,Super Gem Fighter: Mini Mix,Asia 970904
+sgemfh,sgemf,CPS2,Super Gem Fighter: Mini Mix,Hispanic 970904
+spf2t,spf2t,CPS2,Super Puzzle Fighter II Turbo,Europe 960529
+spf2tu,spf2t,CPS2,Super Puzzle Fighter II Turbo,USA 960620
+spf2xj,spf2t,CPS2,Super Puzzle Fighter II X,Japan 960531
+spf2ta,spf2t,CPS2,Super Puzzle Fighter II Turbo,Asia 960529
+spf2th,spf2t,CPS2,Super Puzzle Fighter II Turbo,Hispanic 960531
+ssf2,ssf2,CPS2,Super Street Fighter II: The New Challengers,World 931005
+ssf2r1,ssf2,CPS2,Super Street Fighter II: The New Challengers,World 930911
+ssf2a,ssf2,CPS2,Super Street Fighter II: The New Challengers,Asia 931005
+ssf2ar1,ssf2,CPS2,Super Street Fighter II: The New Challengers,Asia 930914
+ssf2h,ssf2,CPS2,Super Street Fighter II: The New Challengers,Hispanic 930911
+ssf2j,ssf2,CPS2,Super Street Fighter II: The New Challengers,Japan 931005
+ssf2jr1,ssf2,CPS2,Super Street Fighter II: The New Challengers,Japan 930911
+ssf2jr2,ssf2,CPS2,Super Street Fighter II: The New Challengers,Japan 930910
+ssf2u,ssf2,CPS2,Super Street Fighter II: The New Challengers,USA 930911
+ssf2tb,ssf2,CPS2,Super Street Fighter II: The Tournament Battle,World 931119
+ssf2tba,ssf2,CPS2,Super Street Fighter II: The Tournament Battle,Asia 931005
+ssf2tbr1,ssf2,CPS2,Super Street Fighter II: The Tournament Battle,World 930911
+ssf2tbj,ssf2,CPS2,Super Street Fighter II: The Tournament Battle,Japan 931005
+ssf2tbj1,ssf2,CPS2,Super Street Fighter II: The Tournament Battle,Japan 930911
+ssf2tbh,ssf2,CPS2,Super Street Fighter II: The Tournament Battle,Hispanic 931005
+ssf2tbu,ssf2,CPS2,Super Street Fighter II: The Tournament Battle,USA 930911
+ssf2t,ssf2t,CPS2,Super Street Fighter II Turbo,World 940223
+ssf2th,ssf2t,CPS2,Super Street Fighter II Turbo,Hispanic 940223
+ssf2ta,ssf2t,CPS2,Super Street Fighter II Turbo,Asia 940223
+ssf2tu,ssf2t,CPS2,Super Street Fighter II Turbo,USA 940323
+ssf2tur1,ssf2t,CPS2,Super Street Fighter II Turbo,USA 940223
+ssf2xj,ssf2t,CPS2,Super Street Fighter II X: Grand Master Challenge,Japan 940311
+ssf2xjr1,ssf2t,CPS2,Super Street Fighter II X: Grand Master Challenge,Japan 940223
+ssf2xjr1r,ssf2t,CPS2,Super Street Fighter II X: Grand Master Challenge,Japan 940223 rent version
+vhunt2,vhunt2,CPS2,Vampire Hunter 2: Darkstalkers Revenge,Japan 970929
+vhunt2r1,vhunt2,CPS2,Vampire Hunter 2: Darkstalkers Revenge,Japan 970913
+vsav,vsav,CPS2,Vampire Savior: The Lord of Vampire,Europe 970519
+vsava,vsav,CPS2,Vampire Savior: The Lord of Vampire,Asia 970519
+vsavb,vsav,CPS2,Vampire Savior: The Lord of Vampire,Brazil 970519
+vsavh,vsav,CPS2,Vampire Savior: The Lord of Vampire,Hispanic 970519
+vsavj,vsav,CPS2,Vampire Savior: The Lord of Vampire,Japan 970519
+vsavu,vsav,CPS2,Vampire Savior: The Lord of Vampire,USA 970519
+vsav2,vsav2,CPS2,Vampire Savior 2: The Lord of Vampire,Japan 970913
+xmcota,xmcota,CPS2,X-Men: Children of the Atom,Europe 950331
+xmcotar1,xmcota,CPS2,X-Men: Children of the Atom,Europe 950105
+xmcotaa,xmcota,CPS2,X-Men: Children of the Atom,Asia 950105
+xmcotaar1,xmcota,CPS2,X-Men: Children of the Atom,Asia 941219
+xmcotaar2,xmcota,CPS2,X-Men: Children of the Atom,Asia 941217
+xmcotab,xmcota,CPS2,X-Men: Children of the Atom,Brazil 950331
+xmcotah,xmcota,CPS2,X-Men: Children of the Atom,Hispanic 950331
+xmcotahr1,xmcota,CPS2,X-Men: Children of the Atom,Hispanic 950105
+xmcotaj,xmcota,CPS2,X-Men: Children of the Atom,Japan 950105
+xmcotaj1,xmcota,CPS2,X-Men: Children of the Atom,Japan 941222
+xmcotaj2,xmcota,CPS2,X-Men: Children of the Atom,Japan 941219
+xmcotaj3,xmcota,CPS2,X-Men: Children of the Atom,Japan 941217
+xmcotajr,xmcota,CPS2,X-Men: Children of the Atom,Japan 941208 rent version
+xmcotau,xmcota,CPS2,X-Men: Children of the Atom,USA 950105
+xmvsf,xmvsf,CPS2,X-Men Vs. Street Fighter,Europe 961004
+xmvsfr1,xmvsf,CPS2,X-Men Vs. Street Fighter,Europe 960910
+xmvsfa,xmvsf,CPS2,X-Men Vs. Street Fighter,Asia 961023
+xmvsfar1,xmvsf,CPS2,X-Men Vs. Street Fighter,Asia 961004
+xmvsfar2,xmvsf,CPS2,X-Men Vs. Street Fighter,Asia 960919
+xmvsfar3,xmvsf,CPS2,X-Men Vs. Street Fighter,Asia 960910
+xmvsfb,xmvsf,CPS2,X-Men Vs. Street Fighter,Brazil 961023
+xmvsfh,xmvsf,CPS2,X-Men Vs. Street Fighter,Hispanic 961004
+xmvsfj,xmvsf,CPS2,X-Men Vs. Street Fighter,Japan 970113
+xmvsfjr1,xmvsf,CPS2,X-Men Vs. Street Fighter,Japan 961023
+xmvsfjr2,xmvsf,CPS2,X-Men Vs. Street Fighter,Japan 961004
+xmvsfjr3,xmvsf,CPS2,X-Men Vs. Street Fighter,Japan 960910
+xmvsfjr4,xmvsf,CPS2,X-Men Vs. Street Fighter,Japan 960909
+xmvsfu,xmvsf,CPS2,X-Men Vs. Street Fighter,USA 961023
+xmvsfur1,xmvsf,CPS2,X-Men Vs. Street Fighter,USA 961004
+xmvsfur2,xmvsf,CPS2,X-Men Vs. Street Fighter,USA 960910
+chokop,choko,CPS2,Janpai Puzzle Choukou,Japan 010820 Publicity
+pzloop2jp,pzloop2,CPS2,Puzz Loop 2,Japan 010201 Publicity
+sfiii,sfiii,CPS3,Street Fighter III: New Generation,Europe 970204
+sfiiiu,sfiii,CPS3,Street Fighter III: New Generation,USA 970204
+sfiiia,sfiii,CPS3,Street Fighter III: New Generation,Asia 970204
+sfiiij,sfiii,CPS3,Street Fighter III: New Generation,Japan 970204
+sfiiih,sfiii,CPS3,Street Fighter III: New Generation,Hispanic 970204
+sfiiin,sfiii,CPS3,Street Fighter III: New Generation,"Asia 970204, NO CD, BIOS set 1"
+sfiiina,sfiii,CPS3,Street Fighter III: New Generation,"Asia 970204, NO CD, BIOS set 2"
+sfiii2,sfiii2,CPS3,Street Fighter III 2nd Impact: Giant Attack,USA 970930
+sfiii2j,sfiii2,CPS3,Street Fighter III 2nd Impact: Giant Attack,Japan 970930
+sfiii2h,sfiii2,CPS3,Street Fighter III 2nd Impact: Giant Attack,Hispanic 970930
+sfiii2a,sfiii2,CPS3,Street Fighter III 2nd Impact: Giant Attack,Asia 970930
+sfiii2n,sfiii2,CPS3,Street Fighter III 2nd Impact: Giant Attack,"Asia 970930, NO CD"
+sfiii3,sfiii3,CPS3,Street Fighter III 3rd Strike: Fight for the Future,Europe 990608
+sfiii3u,sfiii3,CPS3,Street Fighter III 3rd Strike: Fight for the Future,USA 990608
+sfiii3j,sfiii3,CPS3,Street Fighter III 3rd Strike: Fight for the Future,Japan 990608
+sfiii3n,sfiii3,CPS3,Street Fighter III 3rd Strike: Fight for the Future,"Japan 990608, NO CD"
+sfiii3na,sfiii3,CPS3,Street Fighter III 3rd Strike: Fight for the Future,"Asia 990608, NO CD"
+sfiii3r1,sfiii3,CPS3,Street Fighter III 3rd Strike: Fight for the Future,Europe 990512
+sfiii3ur1,sfiii3,CPS3,Street Fighter III 3rd Strike: Fight for the Future,USA 990512
+sfiii3jr1,sfiii3,CPS3,Street Fighter III 3rd Strike: Fight for the Future,Japan 990512
+sfiii3nr1,sfiii3,CPS3,Street Fighter III 3rd Strike: Fight for the Future,"Japan 990512, NO CD"
+sfiii3nar1,sfiii3,CPS3,Street Fighter III 3rd Strike: Fight for the Future,"Asia 990512, NO CD"
+jojo,jojo,CPS3,JoJo's Venture,Europe 990128
+jojou,jojo,CPS3,JoJo's Venture,USA 990128
+jojoa,jojo,CPS3,JoJo's Venture,Asia 990128
+jojoj,jojo,CPS3,JoJo no Kimyou na Bouken,Japan 990128
+jojon,jojo,CPS3,JoJo's Venture,"Asia 990128, NO CD"
+jojor1,jojo,CPS3,JoJo's Venture,Europe 990108
+jojour1,jojo,CPS3,JoJo's Venture,USA 990108
+jojoar1,jojo,CPS3,JoJo's Venture,Asia 990108
+jojojr1,jojo,CPS3,JoJo no Kimyou na Bouken,Japan 990108
+jojonr1,jojo,CPS3,JoJo's Venture,"Asia 990108, NO CD"
+jojor2,jojo,CPS3,JoJo's Venture,Europe 981202
+jojour2,jojo,CPS3,JoJo's Venture,USA 981202
+jojoar2,jojo,CPS3,JoJo's Venture,Asia 981202
+jojojr2,jojo,CPS3,JoJo no Kimyou na Bouken,Japan 981202
+jojonr2,jojo,CPS3,JoJo's Venture,"Asia 981202, NO CD"
+jojoba,jojoba,CPS3,JoJo's Bizarre Adventure,"Europe 991015, NO CD"
+jojoban,jojoba,CPS3,JoJo no Kimyou na Bouken: Mirai e no Isan,"Japan 991015, NO CD"
+jojobar1,jojoba,CPS3,JoJo's Bizarre Adventure,Europe 990927
+jojobajr1,jojoba,CPS3,JoJo no Kimyou na Bouken: Mirai e no Isan,Japan 990927
+jojobanr1,jojoba,CPS3,JoJo no Kimyou na Bouken: Mirai e no Isan,"Japan 990927, NO CD"
+jojobaner1,jojoba,CPS3,JoJo's Bizarre Adventure,"Europe 990927, NO CD"
+jojobar2,jojoba,CPS3,JoJo's Bizarre Adventure,Europe 990913
+jojobajr2,jojoba,CPS3,JoJo no Kimyou na Bouken: Mirai e no Isan,Japan 990913
+jojobanr2,jojoba,CPS3,JoJo no Kimyou na Bouken: Mirai e no Isan,"Japan 990913, NO CD"
+jojobaner2,jojoba,CPS3,JoJo's Bizarre Adventure,"Europe 990913, NO CD"
+redearth,redearth,CPS3,Red Earth,Europe 961121
+warzard,redearth,CPS3,Warzard,Japan 961121
+redearthn,redearth,CPS3,Red Earth,"Asia 961121, NO CD"
+redearthr1,redearth,CPS3,Red Earth,Europe 961023
+warzardr1,redearth,CPS3,Warzard,Japan 961023
+redearthnr1,redearth,CPS3,Red Earth,"Asia 961023, NO CD"

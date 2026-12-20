@@ -1,6 +1,7 @@
 #include "burner.h"
 #include "cdlist.h"
 #include "neocdlist.h"
+bool IsNeoGeoCD() { return false; }
 #include "pcecdlist.h"
 #include "segacdlist.h"
 #include "cd_img.h"

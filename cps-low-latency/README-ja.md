@@ -1,29 +1,56 @@
 # FBNeo CPS低遅延版
 
-FinalBurn Neoをベースにした非公式のWindows x64版です。標準CPS1、CPS2、CPS3で、D3D11の描画が完了したフレームを同じ `RunFrame` 内でPresentできるようにしました。アプリ内のQPC計測機能も含みます。
+**v0.2.0-preview ・Windows x64・非公式オフライン向け試験版**  
+[English](README.md) ・ [配布ページ](https://github.com/cac-gwd/FBNeo-CPS-LowLatency/releases) ・ [公式FBNeo](https://github.com/finalburnneo/FBNeo)
+
+FinalBurn Neoをベースにした独立した改変版です。Team FB Neoの公式リリースではありません。ゲームROM、メーカー純正BIOS、CHD、個人設定は同梱しません。代替BIOSも含みません。ご自身が使用する権利のあるファイルを用意してください。
 
 ## 起動
 
-1. Windows x64版ZIPを展開し、利用権限のあるFBNeo対応のROMセットをZIPのまま `roms/` に置きます。分割セットには親セットも必要です。
-2. **Play-FBNeo.cmd** を実行し、**F6** でゲームを選びます。追加したROMが表示されなければ **Scan ROMs** を押します。
-3. **Alt＋Enter** でボーダーレスに切り替えられます。ボタン割り当ては **F5**。**Misc → Save input mapping now** で保存できます。
+1. Windows 11 x64を想定しています。Windows x64版ZIP全体を、書き込み可能な短いパスに展開してください。Windows PowerShell 5.1、.NET Framework、グラフィック・音声ドライバーを使用します。プレイにPythonやMSYS2の追加導入は不要です。
+2. Play-FBNeo.cmdの隣の `roms` フォルダーにZIP・7zのままゲームを置きます。分割セットには親ROMも必要です。別途BIOS等が必要な場合があります。ファイル名だけでは内容の完全性を判断できません。
+3. **Play-FBNeo.cmd** を起動し、右上で日本語またはEnglishを選択します。名前、地域、版、ROM識別名で検索し、「保存して起動」を押します。言語は保存され、起動画面と本体のランアヘッドメニューに反映されます。その他のメニューはFBNeo標準の言語機能に従います。
+4. **F5** で1P・2Pのコイン、スタート、方向、攻撃を割り当てます。**Misc → Save input mapping now** で保存します。**F6** で本体のゲーム一覧を開けます。親セットを展開し、正しい版を選択してください。追加したROMが見つからないときはScan ROMsを実行します。**Alt+Enter** で全画面を切り替えます。EXE単体の起動ではランチャーの設定が反映されません。
 
-出荷時の設定はD3D11、VSync OFF、WASAPI 48 kHz、ランアヘッド無効です。同一フレーム内Presentはこの条件のウィンドウまたはボーダーレスで有効になります。表示経路はOS・モニター・ドライバーに依存します。標準CPS1に含まれないCPS1 QSound・CPS1 Genericや、ほかのハードウェアでは従来のPresent順序を使用します。
+## ランアヘッド
 
-## ソースと差分
+「推奨」はそのROMでの検証に基づく値です。「設定」の「推奨 (1F)」は推奨値に追従し、「1F」は手動で固定します。0Fは予測なし、1Fは1枚先、2Fは2枚先の予測画像を使います。深くするとCPU負荷が増えます。「選択を推奨に戻す」を押して保存すると個別指定を解除します。「すべて推奨に戻す」は確認後に個別指定を解除し、未検証のCPS2用の既定値を0Fに戻します。
 
-上流は [FinalBurn Neo](https://github.com/finalburnneo/FBNeo) のコミット [ee9f71b](https://github.com/finalburnneo/FBNeo/commit/ee9f71ba88c8597d7defd566babc321761bba740) です。リリースの **Source code (zip)** に対応するソース一式が入っています。**fbneo-upstream-ee9f71b.patch** は同じ上流コミットからエミュレーター本体への全変更をまとめたパッチです。上流の作業ツリーで `git apply --check fbneo-upstream-ee9f71b.patch`、続けて `git apply fbneo-upstream-ee9f71b.patch` で適用できます。
+識別情報は506件です。開発環境で動作と推奨値を検証したのは下記17セットだけです。対応一覧にある識別表外のセットはF6で選択します。海外版や別リビジョンは独立して扱います。未検証の対応CPS2は既定0Fで個別変更可能です。未検証のCPS1・CPS3は本ランチャーでは0Fです。
 
-Windows x64版はMSYS2のMINGW64シェルでビルドできます。`make`、`perl`、`mingw-w64-x86_64-gcc` を導入し、ソースの最上位で次を実行します。
+| タイトル | 基板 | ROM識別名 | 日本版 | 推奨 |
+|---|---|---|---|---:|
+| ストリートファイターII | CPS1 | sf2j | 911210 B-13 | 2F |
+| ストリートファイターII ダッシュ | CPS1 | sf2cejc | 920803 | 2F |
+| ストリートファイターII ダッシュターボ | CPS1 | sf2hfj | 921209 | 2F |
+| スーパーストリートファイターII | CPS2 | ssf2j | 931005 | 2F |
+| スーパーストリートファイターII X | CPS2 | ssf2xj | 940311 | 2F |
+| ハイパーストリートファイターII | CPS2 | hsf2j | 040202 | 2F |
+| ストリートファイターZERO | CPS2 | sfzj | 950727 | 0F |
+| ストリートファイターZERO2 | CPS2 | sfz2j | 960430 | 1F |
+| ストリートファイターZERO3 | CPS2 | sfz3j | 980904 | 1F |
+| ヴァンパイア | CPS2 | vampj | 940705 | 2F |
+| ヴァンパイア ハンター | CPS2 | vhuntj | 950316 | 1F |
+| ヴァンパイア セイヴァー | CPS2 | vsavj | 970519 | 1F |
+| ヴァンパイア セイヴァー2 | CPS2 | vsav2 | 970913 | 1F |
+| ヴァンパイア ハンター2 | CPS2 | vhunt2 | 970929 | 1F |
+| ストリートファイターIII NEW GENERATION | CPS3 | sfiiij | 970204 | 1F |
+| ストリートファイターIII 2nd IMPACT | CPS3 | sfiii2j | 970930 | 1F |
+| ストリートファイターIII 3rd STRIKE | CPS3 | sfiii3nr1 | 990512 NO CD | 1F |
 
-```sh
-make -j4 mingw BUILD_X64_EXE=1 SKIPDEPEND=1 RELEASEBUILD=1
-```
+## 仕組みと制約
 
-成果物は `fbneo64.exe` です。配布版の初期設定と起動バッチはソース内の `cps-low-latency/` にあります。
+- 前版からD3D11のウィンドウ・ボーダーレス表示で描画したフレームを同じRunFrame内でPresentする方式を採用しています。今版では対応セットのランアヘッド使用時にもこの順序を維持します。初期値は垂直同期OFF、WASAPI 48kHz。ティアリングが生じる場合があります。実際の表示経路はWindowsやGPU、モニターに依存します。
+- 入力はフレーム待機後、エミュレーション直前に取得していることを調査で確認し、順序を維持しました。予測は直近の入力を使って先行描画し、確定状態に戻します。音声は確定フレームに従います。
+- 予測と確定画像を対応するフレーム同士で照合し、試験範囲内でゲーム状態・RAM・PCMも比較しました。背景、点滅、ゲージなどに一時的な差が出ることがあります。表示や音とのずれが気になる場合は0Fをお試しください。
+- 開発基準版で1台のPCを使い、代表4作品を各54,000フレーム試験しました。起動後300枚を除くとダッシュターボで描画省略1件、4作品のPresent失敗0件でした。配布候補の構成差は変更履歴参照。アプリ内の時刻から物理ボタン押下から発光までの総遅延は判断できません。
 
-## 確認した動作
+## 更新・初期化
 
-HSF2、ストIIダッシュターボ、ストIII 3rd STRIKEの日本版で確認しました。3rd STRIKEでは描画準備完了からPresent開始までの中央値が16.124 msから0.011 msに短縮しました。アプリ内部の計測値であり、物理ボタンから画面が変化するまでの測定は今後の検証項目です。
+旧版の設定とセーブを保管して、新しいフォルダーに展開します。必要な場合だけ旧版のconfig/gamesからご自身の互換性のある個別ファイルをコピーし、ROMを用意します。旧INI全体で新しい初期値を上書きしないでください。前版には推奨設定がありません。ボタン割り当てを再確認してください。言語とランアヘッドだけを初期化する場合は、終了後にconfig/runahead.iniを別名に変更します。設定に異常を検出した場合は検証済みの推奨と未検証0Fに戻り、保存時に元ファイルを退避します。
 
-FBNeoのライセンス全文はバイナリZIP内の `license.txt` と、ソース内の `src/license.txt` にあります。ROMやCHDは同梱していません。
+## ビルド・ライセンス
+
+同じ版の完全ソースを新規展開し、MSYS2 MINGW64でmake、perl、mingw-w64-x86_64-gccを導入します。ソースのルートで `make -j4 mingw BUILD_X64_EXE=1 SKIPDEPEND=1 RELEASEBUILD=1` を実行。ヘッダー変更時はクリーンなツリーを使ってください。fbneo64.exeにcps-low-latency内の配布用ファイルとsrc/license.txt原文を添えます。対応コミットとハッシュはBUILD.txtを参照。
+
+非商用限定。関連する寄付募集は禁止です。改変内容を公開し、再配布時には完全な対応ソース、原文、著作権表示、免責等を保持してください。Team FB Neo、Dave、Nicola Salmoria、MAME関係者、Karl Stenerudほか各作者の表示と条件はlicense.txt（ソースではsrc/license.txt）、THIRD-PARTY.md、licensesを参照。

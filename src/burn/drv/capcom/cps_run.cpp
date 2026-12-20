@@ -433,8 +433,23 @@ INT32 Cps1Frame()
 	// does with its sprite buffer; bootleg sprites are drawn right away), then draw the frame
 	memcpy(CpsSaveReg[0], CpsReg, 0x100);
 	CpsObjGet();
+#if defined(BUILD_WIN32)
+    if (!bBurnRunAheadFrame && LatencyTrace::probeEnabled && LatencyTrace::Recording()) {
+        INT32 off = (BURN_ENDIAN_SWAP_INT16(*((UINT16*)CpsReg)) << 8) & 0xfff800;
+        UINT8* sprites = CpsFindGfxRam(off,0x800);
+        LatencyTrace::Add(LatencyTrace::Event::CpsMemory,LatencyTrace::HashBytes(CpsRamFF,0x10000),
+            sprites ? LatencyTrace::HashBytes(sprites,0x800) : 0,LatencyTrace::HashBytes(CpsRam90,0x30000));
+    }
+#endif
 	if (pBurnDraw) {
 		CpsDraw();
+#if defined(BUILD_WIN32)
+        if (LatencyTrace::probeEnabled && LatencyTrace::Recording()) {
+            INT32 width,height;
+            BurnDrvGetVisibleSize(&width,&height);
+            LatencyTrace::Probe(pBurnDraw,nBurnPitch,nBurnBpp,width,height);
+        }
+#endif
 	}
 
 	if (Cps1Qs == 1) {
@@ -462,6 +477,19 @@ INT32 Cps1Frame()
 	return 0;
 }
 
+// Restore the current frontend gain without advancing the volume buttons.
+void Cps2ApplyVolume()
+{
+	double Cps2Amp = 1.00;
+
+	if (strstr(BurnDrvGetTextA(DRV_NAME), "ddsom")) {
+		Cps2Amp = 2.0;
+	}
+
+	QscSetRoute(BURN_SND_QSND_OUTPUT_1, (Cps2Volume / 39.0) * Cps2Amp, BURN_SND_ROUTE_LEFT);
+	QscSetRoute(BURN_SND_QSND_OUTPUT_2, (Cps2Volume / 39.0) * Cps2Amp, BURN_SND_ROUTE_RIGHT);
+}
+
 INT32 Cps2Frame()
 {
 
@@ -486,21 +514,15 @@ INT32 Cps2Frame()
 	}
 	
 	// Check the volumes every 5 frames or so
-	if (GetCurrentFrame() % 5 == 0) {
+	// Volume is a frontend setting and is not rolled back by the CPS2 state scan.
+	if (!bBurnRunAheadFrame && GetCurrentFrame() % 5 == 0) {
 		if (Cps2VolUp) Cps2Volume++;
 		if (Cps2VolDwn) Cps2Volume--;
 		
 		if (Cps2Volume > 39) Cps2Volume = 39;
 		if (Cps2Volume < 0) Cps2Volume = 0;
 
-		double Cps2Amp = 1.00;
-
-		if (strstr(BurnDrvGetTextA(DRV_NAME), "ddsom")) {
-			Cps2Amp = 2.0;
-		}
-
-		QscSetRoute(BURN_SND_QSND_OUTPUT_1, (Cps2Volume / 39.0) * Cps2Amp, BURN_SND_ROUTE_LEFT);
-		QscSetRoute(BURN_SND_QSND_OUTPUT_2, (Cps2Volume / 39.0) * Cps2Amp, BURN_SND_ROUTE_RIGHT);
+		Cps2ApplyVolume();
 	}
 	
 	SekIdle(nCpsCyclesExtra);
@@ -508,6 +530,12 @@ INT32 Cps2Frame()
 
 	CpsRunRasterFrame(2);
 
+#if defined(BUILD_WIN32)
+	if (!bBurnRunAheadFrame && LatencyTrace::probeEnabled && LatencyTrace::Recording()) {
+		LatencyTrace::Add(LatencyTrace::Event::CpsMemory, LatencyTrace::HashBytes(CpsRamFF, 0x10000),
+			LatencyTrace::HashBytes(CpsRam708, 0x2000), LatencyTrace::HashBytes(CpsRam708 + 0x8000, 0x2000));
+	}
+#endif
 	// Next vblank: latch the sprites (drawn next frame) and draw the frame just displayed
 	CpsObjGet();
 	if (pBurnDraw) {
