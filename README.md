@@ -1,5 +1,7 @@
 # FBNeo CPS Low Latency for Windows
 
+**CPS1, CPS2 and CPS3 only.** See [supported.csv](cps-low-latency/supported.csv) for 946 working-flag driver entries including variants. The launcher identifies 506 sets. Only 17 have verified profiles. Inclusion does not guarantee compatibility. Other boards, home consoles, CD and online play are outside this edition.
+
 **v0.2.0-preview · Windows x64 · unofficial, offline build**  
 [日本語](README-ja.md) · [Releases](https://github.com/cac-gwd/FBNeo-CPS-LowLatency/releases) · [Official FBNeo](https://github.com/finalburnneo/FBNeo)
 

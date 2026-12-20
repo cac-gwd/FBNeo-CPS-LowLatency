@@ -1,5 +1,7 @@
 # FBNeo CPS低遅延版
 
+**CPS1・CPS2・CPS3専用**。対象ドライバーは supported.csv の946セットです。起動画面の識別情報は506件で、推奨設定を検証したのは17セットです。すべての動作を保証するものではありません。ネット対戦、他基板、家庭用機、CDは対象外です。
+
 **v0.2.0-preview ・Windows x64・非公式オフライン向け試験版**  
 [English](README.md) ・ [配布ページ](https://github.com/cac-gwd/FBNeo-CPS-LowLatency/releases) ・ [公式FBNeo](https://github.com/finalburnneo/FBNeo)
 
