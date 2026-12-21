@@ -25,3 +25,11 @@ nvram
 config/*
 fbneo.dat
 fbneo_headless.dylib
+
+/scratch/
+/runtime/
+/queue.dll
+/rbcrypto.dll
+/fbneo64.exe
+/__pycache__/
+

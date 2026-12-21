@@ -1,0 +1,77 @@
+[
+  {
+    "path": "scratch/deps314/bzip2-1.0.8.tar.gz",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/bzip2-1.0.8.tar.gz",
+    "sha256": "ab8d1b0cc087c20d4c32c0e4fcf7d0c733a95da12cedc6d63b3f0a9af07427e2"
+  },
+  {
+    "path": "scratch/deps314/libffi-3.4.4.tar.gz",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/libffi-3.4.4.tar.gz",
+    "sha256": "9d802681adfea27d84cae0487a785fb9caa925bdad44c401b364c59ab2b8edda"
+  },
+  {
+    "path": "scratch/deps314/mpdecimal-4.0.0.tar.gz",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/mpdecimal-4.0.0.tar.gz",
+    "sha256": "338fac3fb8cdd60f406b6326431338756f58a8af94229ffd9bf1e7c2b1ad71ca"
+  },
+  {
+    "path": "scratch/deps314/python-3.14.11-amd64.zip",
+    "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.zip",
+    "sha256": "3cc72b5a42e613a1927f9fcf8c595760164fb488ec86db37bda4d6c6f0e75d6e"
+  },
+  {
+    "path": "scratch/deps314/python-3.14.11-amd64.zip.spdx.json",
+    "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.zip.spdx.json",
+    "sha256": "ae7b139afbccbc03b3e255d463d480666181348440e2214e4bcaf942a0c3744a"
+  },
+  {
+    "path": "scratch/deps314/Python-3.14.11.tar.xz",
+    "url": "https://www.python.org/ftp/python/3.14.11/Python-3.14.11.tar.xz",
+    "sha256": "700b6544c39dab58dcde2d9358e77a3408995aa1bf9fa6eb51105432fe4e6335"
+  },
+  {
+    "path": "scratch/deps314/tcl-9.0.5.0.tar.gz",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/tcl-9.0.5.0.tar.gz",
+    "sha256": "9c3381e61dfae86a3e40667899a114498345c0b1a0edf40ab5f81830c5e5a151"
+  },
+  {
+    "path": "scratch/deps314/tk-9.0.5.0.tar.gz",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/tk-9.0.5.0.tar.gz",
+    "sha256": "c66fc22e95f85bfc52ae3b70427c27c1ff667cab528c23e516646e864274e233"
+  },
+  {
+    "path": "scratch/deps314/xz-5.2.5.tar.gz",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/xz-5.2.5.tar.gz",
+    "sha256": "a15c168e39e87d750c3dc766edc7f19bdda57dacf01e509678467eace91ad282"
+  },
+  {
+    "path": "scratch/deps314/zlib-ng-2.2.5.tar.gz",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/zlib-ng-2.2.5.tar.gz",
+    "sha256": "a9734c94080792af0b50d9c51c2cc8845c2f8ecfa4db87f6462a9b260af67f96"
+  },
+  {
+    "path": "scratch/deps314/zstd-1.6.0.tar.gz",
+    "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/zstd-1.6.0.tar.gz",
+    "sha256": "eb34eed79af88b8dd7c07481d55192520b9545f865416c31c828b96b01d335d3"
+  },
+  {
+    "path": "scratch/sodium-1022.tar.gz",
+    "url": "https://download.libsodium.org/libsodium/releases/libsodium-1.0.22-mingw.tar.gz",
+    "sha256": "1d99e0afaf27bce664249232e9dc628ae6bb7b49f0ab53ad6db372b028a35d9d"
+  },
+  {
+    "path": "scratch/sodium.minisig",
+    "url": "https://download.libsodium.org/libsodium/releases/libsodium-1.0.22-mingw.tar.gz.minisig",
+    "sha256": "33e418bf51723517a43e7023331f231d59221730ed8ff0396cfb69ed7c1eab6a"
+  },
+  {
+    "path": "scratch/sodium-src.tar.gz",
+    "url": "https://download.libsodium.org/libsodium/releases/libsodium-1.0.22.tar.gz",
+    "sha256": "adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349"
+  },
+  {
+    "path": "scratch/sodium-src.minisig",
+    "url": "https://download.libsodium.org/libsodium/releases/libsodium-1.0.22.tar.gz.minisig",
+    "sha256": "c0186d6cf8c9c2ec5c6dbb6d4ff4f701e5592376490e8ad97a4ceeecabbff0f3"
+  }
+]

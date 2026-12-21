@@ -54,6 +54,12 @@ int (*WasapiGetNextSound)(int);						// Callback used to request more sound
 static int WasapiSetVolume(); // forward
 
 static int nWasapiFps = 0;							// Application fps * 100
+#include "unzip.h"
+static long long rbNow(){ LARGE_INTEGER t;QueryPerformanceCounter(&t);return t.QuadPart; }
+long long rbWait=0;
+unsigned rbWrites=0, rbEmpty=0, rbErrors=0, rbHash=0;
+static float rbLevel=0.02f;
+static bool rbActive=false;
 static bool quietTest = false;
 static bool quietStream = false;
 static float fWasapiVol = 1.0f;						// Software volume (allows > 100%)
@@ -353,6 +359,13 @@ static int WasapiOpenStream()
     char flag[2] = {};
     quietTest = GetEnvironmentVariableA("FBNEO_CPS2_QUIET", flag, 2) == 1 && flag[0] == '1' &&
         (GetEnvironmentVariableA("FBNEO_CPS2_TEST_PLAN", NULL, 0) || GetEnvironmentVariableA("FBNEO_HSF2_TEST_PLAN", NULL, 0));
+    rbActive=GetEnvironmentVariableA("RB_LAB",NULL,0)!=0;
+    char level[8]={};
+    DWORD len=GetEnvironmentVariableA("RB_VOLUME",level,sizeof(level));
+    if(rbActive && len && len<sizeof(level)){
+        int v=atoi(level);
+        if(v>=0 && v<=100) { rbLevel=v/100.0f; quietTest=true; }
+    }
     quietStream = false;
     if (quietTest) {
         const GUID iid = {0x93014887,0x242d,0x4068,{0x8a,0x15,0xcf,0x5e,0x93,0xb9,0x0f,0xe3}};
@@ -361,10 +374,10 @@ static int WasapiOpenStream()
         float levels[32] = {};
         if (SUCCEEDED(pAudioClient->GetService(iid, (void**)&vol))) {
             if (SUCCEEDED(vol->GetChannelCount(&channels)) && channels && channels <= 32) {
-                for (UINT32 i=0; i<channels; ++i) levels[i] = 0.02f;
+                for (UINT32 i=0; i<channels; ++i) levels[i] = rbLevel;
                 quietStream = SUCCEEDED(vol->SetAllVolumes(channels, levels)) &&
                               SUCCEEDED(vol->GetAllVolumes(channels, levels));
-                for (UINT32 i=0; i<channels; ++i) quietStream &= levels[i] == 0.02f;
+                for (UINT32 i=0; i<channels; ++i) quietStream &= levels[i] == rbLevel;
             }
             vol->Release();
         }
@@ -493,7 +506,12 @@ static HRESULT WasapiWriteSeg()
 
 	WasapiConvert(pData, nAudNextSound, nAudSegLen);
 
-	return pRenderClient->ReleaseBuffer(nAudSegLen, 0);
+	HRESULT result=pRenderClient->ReleaseBuffer(nAudSegLen, 0);
+    if(rbActive){
+        if(FAILED(result)) rbErrors++;
+        else {rbWrites++;rbHash=crc32(0,(UINT8*)nAudNextSound,nAudSegLen*4);}
+    }
+    return result;
 }
 
 // Called continuously by the run loop: blocks until there's room for at least one
@@ -522,9 +540,10 @@ static int WasapiSoundCheck()
 		// No device: keep the emulation running at roughly the right speed, without sound
 		DWORD nFrameMs = 100000 / (nWasapiFps ? nWasapiFps : 6000);
 		if (nNow - nLostLastFrame < nFrameMs) {
-			const auto waitStart = LatencyTrace::Clock();
+			const auto waitStart = rbActive ? rbNow() : LatencyTrace::Clock();
 			Sleep(1);
-			LatencyTrace::AudioWaited(waitStart);
+			if(rbActive) rbWait+=rbNow()-waitStart;
+            LatencyTrace::AudioWaited(waitStart);
 			return 0;
 		}
 		nLostLastFrame += nFrameMs;
@@ -551,6 +570,7 @@ static int WasapiSoundCheck()
 		return 1;
 	}
 
+	if(rbActive && rbWrites && !nPadding) rbEmpty++;
 	LatencyTrace::AudioState(2, nPadding, nTargetFrames);
 	INT32 nFree = (INT32)nTargetFrames - (INT32)nPadding;
 
@@ -558,9 +578,10 @@ static int WasapiSoundCheck()
 		// Buffer is full enough - wait for the device to consume some
 		if (bEventDriven) {
 			// Event fires once per device period (~10ms); bail out after a while so the UI stays responsive
-			const auto waitStart = LatencyTrace::Clock();
+			const auto waitStart = rbActive ? rbNow() : LatencyTrace::Clock();
 			DWORD nWait = WaitForSingleObject(hWasapiEvent, 200);
-			LatencyTrace::AudioWaited(waitStart);
+			if(rbActive) rbWait+=rbNow()-waitStart;
+            LatencyTrace::AudioWaited(waitStart);
 #ifdef PRINT_DEBUG_INFO
 			if (nWait == WAIT_TIMEOUT) {
 				bprintf(0, _T("*** WASAPI playback notification timeout.\n"));
@@ -569,9 +590,10 @@ static int WasapiSoundCheck()
 			(void)nWait;
 #endif
 		} else {
-			const auto waitStart = LatencyTrace::Clock();
+			const auto waitStart = rbActive ? rbNow() : LatencyTrace::Clock();
 			Sleep(1);
-			LatencyTrace::AudioWaited(waitStart);
+			if(rbActive) rbWait+=rbNow()-waitStart;
+            LatencyTrace::AudioWaited(waitStart);
 		}
 		return 0;
 	}
@@ -734,7 +756,7 @@ static int WasapiStop()
 static int WasapiSetVolume()
 {
 	if (quietTest) {
-        fWasapiVol = quietStream ? 1.0f : 0.02f;
+        fWasapiVol = quietStream ? 1.0f : rbLevel;
         return 1;
     }
     // Same curve as the XAudio2 plugin, volume > 100% is allowed (samples are clipped)

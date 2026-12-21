@@ -661,6 +661,7 @@ public:
 	bool Active() const { return stop != 0; }
 };
 
+#include "rollback_lab.inc"
 // With or without sound, run one frame.
 // If bDraw is true, it's the last frame before we are up to date, and so we should draw the screen
 int RunFrame(int bDraw, int bPause)
@@ -678,7 +679,9 @@ int RunFrame(int bDraw, int bPause)
 		if (enabled) BeginPaint();
 		const Tick paceStart = enabled && RunPaceActive() ? Clock() : 0;
 		// Keep the pacing wait at the original boundary before the next input poll.
-		RunPacePresent();
+        const Tick rbPaceStart=RollLab::enabled ? RollLab::qpc() : 0;
+        RunPacePresent();
+        if(RollLab::enabled) RollLab::pace=RollLab::qpc()-rbPaceStart;
 		paceEnd = paceStart ? Clock() : 0;
 		Waited(Event::PaceWait, paceStart, paceEnd);
 		if (!previousSameFrame) RunPaintFrame();
@@ -695,8 +698,13 @@ int RunFrame(int bDraw, int bPause)
 		return 1;
 	}
 
-	const int hardware = BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK;
-	const int cps2RunAhead = Cps2RunAheadDepth(hardware);
+	if (RollLab::enabled) {
+        bPrevDraw = RollLab::run();
+        previousSameFrame = true;
+        return 0;
+    }
+    const int hardware = BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK;
+    const int cps2RunAhead = Cps2RunAheadDepth(hardware);
 	const bool sameFrame = RunPresentSameFrame(hardware);
 	if (bPause) {
 		GetInput(false);						// Update burner inputs, but not game inputs
@@ -1241,7 +1249,13 @@ int RunMessageLoop()
 		while (1) {
 
 			if (PeekMessage(&Msg, NULL, 0, 0, PM_REMOVE)) {
-				// A message is waiting to be processed
+				if (RollLab::enabled && RollLab::started) {
+                    if (Msg.message==WM_KEYDOWN && Msg.wParam==VK_ESCAPE) { PostQuitMessage(0); continue; }
+                    if (Msg.message==WM_COMMAND || Msg.message==WM_KEYDOWN || Msg.message==WM_SYSKEYDOWN ||
+                        Msg.message==WM_KEYUP || Msg.message==WM_SYSKEYUP || Msg.message==WM_CHAR ||
+                        (Msg.message>=WM_MOUSEFIRST && Msg.message<=WM_MOUSELAST)) continue;
+                }
+                // A message is waiting to be processed
 				if (Msg.message == WM_QUIT)	{											// Quit program
 					break;
 				}

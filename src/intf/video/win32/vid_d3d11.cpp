@@ -3934,7 +3934,16 @@ static int d3d11Paint(int bValidate)
 	UINT nPresentFlags = (nSyncInterval == 0 && bAllowTearing && (nSwapChainFlags & FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING)) ? FBNEO_DXGI_PRESENT_ALLOW_TEARING : 0;
 	LatencyTrace::Mark(LatencyTrace::Event::DxgiConfig, nSwapEffect, nSwapBufferCount, nSwapChainFlags);
 	HRESULT hr = LatencyTrace::Present(LatencyTrace::Output::Dxgi, nSyncInterval, nPresentFlags,
-		[&]() { return pSwapChain->Present(nSyncInterval, nPresentFlags); });
+		[&]() {
+            static const bool rbTimed=GetEnvironmentVariableA("RB_LAB",NULL,0)!=0;
+            if(rbTimed) {
+                extern long long rbPresentQpc;
+                LARGE_INTEGER now;
+                QueryPerformanceCounter(&now);
+                rbPresentQpc=now.QuadPart;
+            }
+            return pSwapChain->Present(nSyncInterval, nPresentFlags);
+        });
 
 	bInPaint = false;
 

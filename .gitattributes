@@ -1,0 +1,5 @@
+build-rollback.sh text eol=lf
+third-party/* -text
+sodium.LICENSE -text
+ggpo/LICENSE -text
+*.cmd text eol=crlf
