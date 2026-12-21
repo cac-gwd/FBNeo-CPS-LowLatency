@@ -11,4 +11,4 @@ Unofficial noncommercial FBNeo modification for a private one-on-one trial. Wind
 
 ## Limitations
 
-Short sessions of about ten minutes. Up to 8 frames of rollback, no run-ahead. Predicted video and audio may differ from confirmed outcomes. Real WAN performance, device compatibility and security against arbitrary adversaries remain unverified. Test-Direct.cmd runs two automated loopback matches, about three minutes total. No network settings are modified.
+Use the same 30-minute build on both PCs. Manual sessions end after 108,000 emulated frames (about 30 minutes including game startup), even mid-round. The invitation expires after 10 minutes for joining only. Use a fresh invitation to play again. Up to 8 frames of rollback, no run-ahead. Predicted video and audio may differ from confirmed outcomes. Real WAN performance, device compatibility and security against arbitrary adversaries remain unverified. Test-Direct.cmd runs two automated loopback matches, about three minutes total. No network settings are modified.

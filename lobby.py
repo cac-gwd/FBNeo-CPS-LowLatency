@@ -110,7 +110,7 @@ def main():
             try:
                 if both:
                     if smoke:cfg.update(volume=2,stats=0)
-                    result=pair(('check-launch'+str(side)) if smoke else 'manual'+str(time.time_ns()),320 if smoke else 36000,d,modes[::-1] if side else modes,cfg,side,stop,updates)
+                    result=pair(('check-launch'+str(side)) if smoke else 'manual'+str(time.time_ns()),320 if smoke else live.SESSION_FRAMES,d,modes[::-1] if side else modes,cfg,side,stop,updates)
                     diag.update(state='ok' if result['match'] else 'interrupted',peers=[{k:r[k] for k in ('role','frames','fps','checks','rollbacks','maximum','depth','waits','interval','pings','audio','error') if k in r} for r in result['results']])
                     if not result['match']:
                         updates.put('切断 / Stopped   '+' '.join(r.get('error','') for r in result['results']));return

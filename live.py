@@ -269,9 +269,9 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
                 audio_empty=empty,audio_errors=errors,write_gaps=sound_misses,
                 interval_ms=pct(ticks),local_input_ms=pct(use_times),local_present_ms=pct(present_times),
                 desync=result_status=='desync',disconnected=result_status!='completed',reason=result_status)
-def session(role,host,port,code,delay,n=36000,auto=False,lag=0,ready=None,cfg=None):
+def session(role,host,port,code,delay,n=SESSION_FRAMES,auto=False,lag=0,ready=None,cfg=None):
 
-    if len(code)!=16 or not 0<=delay<=3 or not 1024<=port<=65535 or not 60<=n<=90000:raise ValueError('invalid options')
+    if len(code)!=16 or not 0<=delay<=3 or not 1024<=port<=65535 or not 60<=n<=SESSION_FRAMES:raise ValueError('invalid options')
     host=local(host)
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
         expected=None

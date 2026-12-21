@@ -19,4 +19,4 @@ v0.3.0-alpha.1 候補　Windows x64、hsf2j のみ。FBNeoの非公式・非商�
 
 ## 制限
 
-PythonやFBNeoの事前インストールは不要。Microsoft VC++ x64ランタイム、D3D11、WASAPIを利用できるWindowsが前提です。DLL不足時は個別DLLを入手せず [Microsoft公式](https://learn.microsoft.com/ja-jp/cpp/windows/latest-supported-vc-redist) を確認します。通信はリレーなし、約10分で終了。ランアヘッド0F、最大巻き戻し8F。予測の訂正で一時的に画像や音が違う場合があります。実回線・別PC・すべてのアケコンでの動作は未確認です。単独確認は Test-Direct.cmd で約3分、2画面で自動対戦を2回行います。
+PythonやFBNeoの事前インストールは不要。Microsoft VC++ x64ランタイム、D3D11、WASAPIを利用できるWindowsが前提です。DLL不足時は個別DLLを入手せず [Microsoft公式](https://learn.microsoft.com/ja-jp/cpp/windows/latest-supported-vc-redist) を確認します。通信はリレーなし、双方で同じ30分版を使います。手動対戦はゲーム起動から108,000フレーム（約30分）でラウンド途中でも終了します。招待の10分制限は参加時のみです。続ける場合は新しい招待で再戦してください。ランアヘッド0F、最大巻き戻し8F。予測の訂正で一時的に画像や音が違う場合があります。実回線・別PC・すべてのアケコンでの動作は未確認です。単独確認は Test-Direct.cmd で約3分、2画面で自動対戦を2回行います。

@@ -145,7 +145,7 @@ def main():
     copy=button(m,4,0,'招待を作成・コピー','Create & copy invite',lambda:make(),2)
     paste=button(m,4,2,'招待を貼り付け','Paste invitation',lambda:read(),2)
     label(m,5,0,'招待にはIPと一時鍵が含まれます。信頼できる相手だけに個別に送り、公開しないでください。','Invites contain your IP and a temporary key. Share only with a trusted friend in private.',4)
-    label(m,6,0,'UDPポートはIPの右欄。招待は10分間・1対戦用。','UDP port is next to IP. Invite valid for 10 minutes and one match.',4)
+    label(m,6,0,'対戦は約30分。招待は発行から10分・1回限り。','Session ~30 min. Invite valid for 10 min, one use.',4)
     label(m,7,0,'ROMフォルダー','ROM folder')
     folderbox=entry(m,7,1,rom,2)
     button(m,7,3,'選択','Browse',lambda:rom.set(filedialog.askdirectory() or rom.get()))

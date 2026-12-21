@@ -3,6 +3,7 @@ from pathlib import Path
 import ctypes as C, secrets, struct, hashlib, threading, socket, select, time
 import base64, ipaddress, re, statistics, dataclasses, math
 from time import perf_counter as now
+from net import SESSION_FRAMES
 
 DLL=Path(__file__).resolve().with_name('rbcrypto.dll')
 if hashlib.sha256(DLL.read_bytes()).hexdigest()!='8742ade40a062a2b07092c4a66248eab379354d72808c88c7d344b81494d2f2f':
@@ -263,14 +264,14 @@ def barrier(p,meta):
             break
     p.game=True
 
-def session(t,local,guest,approve,report,cfg,n=36000,auto=False,ready=None):
+def session(t,local,guest,approve,report,cfg,n=SESSION_FRAMES,auto=False,ready=None):
     import live
     t.check()
     family=socket.AF_INET6 if address(t.ip).version==6 else socket.AF_INET
     here=address(local)
     if here.is_loopback!=address(t.ip).is_loopback:raise Invalid('family')
     if auto and not here.is_loopback:raise Invalid('local')
-    if not 60<=n<=90000 or guest not in (0,1):raise Invalid('options')
+    if not 60<=n<=SESSION_FRAMES or guest not in (0,1):raise Invalid('options')
     # Only test harnesses on loopback may inject impairments.
     if not auto:
         cfg={k:cfg[k] for k in ('mode','volume','hold','stats','diagnostic') if k in cfg}

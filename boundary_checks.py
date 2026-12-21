@@ -4,6 +4,24 @@ from pathlib import Path
 from dataclasses import replace
 import direct, net, worker, live
 class Boundaries(unittest.TestCase):
+    def test_session_length(self):
+        from inspect import signature
+        n=net.SESSION_FRAMES
+        self.assertEqual(n,108000)
+        for start in (direct.session,live.session):
+            self.assertEqual(signature(start).parameters['n'].default,n)
+        ticket=direct.Ticket('127.0.0.1',38720,0,1)
+        with self.assertRaisesRegex(direct.Invalid,'options'):
+            direct.session(ticket,ticket.ip,0,None,None,{},n+1)
+        with self.assertRaises(ValueError):
+            live.session(0,ticket.ip,ticket.port,bytes(16),1,n+1)
+        key=os.urandom(32)
+        for f in (35999,36000,65535,65536,89999,90000,n-1,n):
+            msg=net.PACK.pack(b'RBL1',1,1,f,f-1,0,*([1]*12))
+            parsed=net.parse(key,net.tag(key,msg),0,f+8,n)
+            if f==n:self.assertIsNone(parsed)
+            else:self.assertEqual(parsed[:2],(f,f-1))
+
     def test_payload(self):
         key=os.urandom(32)
         def parse(f=100,cf=90,side=1,v=42,ver=1):

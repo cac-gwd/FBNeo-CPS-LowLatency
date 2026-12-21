@@ -1,7 +1,7 @@
 """Bounded authenticated input channel. Only the caller may touch the game."""
 import math, ctypes as c, select, threading, queue, time, struct, hmac, heapq, socket, statistics
 from sim import Link
-from net import PACK, tag, parse
+from net import PACK, tag, parse, SESSION_FRAMES
 from engine import pct
 from collections import defaultdict, deque
 
@@ -23,7 +23,7 @@ class Channel:
         self.sim=Link(cfg if self.local else {},role)
         self.stop=threading.Event();self.inbox=queue.Queue(128)
         self.rx=None;self.error=None;self.seq=0;self.high=-1;self.bits=0
-        self.metrics=defaultdict(lambda:deque(maxlen=90000))
+        self.metrics=defaultdict(lambda:deque(maxlen=SESSION_FRAMES))
         self.ping=[];self.outstanding={};self.unique=0;self.log=[];self.trace=cfg.get('trace',False)
         self.sent={};self.received={};self.first_deliveries={}
         self.start=clock();self.lastping=0

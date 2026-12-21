@@ -3,6 +3,8 @@ from engine import *
 import hashlib,hmac,random,socket,multiprocessing as mp,heapq,math,re,zipfile
 import procstats as psutil
 from collections import deque
+# A manual session spans about 30 minutes at the native 59.63 Hz.
+SESSION_FRAMES=108_000
 PACK=struct.Struct('!4sBBIiI12H')
 def identity(w):
     src=(ROOT/'src/burn/drv/capcom/d_cps2.cpp').read_bytes().split(b'Hsf2jRomDesc[] = {')[1].split(b'};')[0]
