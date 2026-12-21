@@ -40,6 +40,20 @@ class Boundaries(unittest.TestCase):
         with self.assertRaises(direct.Invalid):a.packet(bytes(321))
         self.assertEqual(b.accept(a.packet(bytes(320))),bytes(320))
         with self.assertRaises(direct.Invalid):replace(t,issued=int(time.time())-601).check()
+    def test_window_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            cfg=root/'scratch/offline/config/fbneo64.ini'
+            self.assertEqual(worker.window_settings(root),'')
+            cfg.parent.mkdir(parents=True)
+            cfg.write_bytes(b'nWindowPosX 32\r\nnWindowPosY 46\r\nnWindowSize 2\r\nnAudVolume 1\r\nbRunAhead 2\r\n')
+            self.assertEqual(worker.window_settings(root).split(),
+                             ['nWindowSize','2','nWindowPosX','32','nWindowPosY','46'])
+            for data in (b'nWindowPosX 42',b'nWindowPosX -32000\nnWindowPosY -32000',
+                         b'nWindowPosX -1\nnWindowPosY -1',b'nWindowSize 123\nnWindowPosX 1x\nnWindowPosY 0'):
+                cfg.write_bytes(data)
+                self.assertEqual(worker.window_settings(root),'')
+
     def test_profile(self):
         with tempfile.TemporaryDirectory() as t:
             d=Path(t);s=d/'hsf2j.ini';(d/'config').mkdir()

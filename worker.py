@@ -7,6 +7,33 @@ K.CreateEventW.restype=c.c_void_p
 K.CreateEventW.argtypes=[c.c_void_p,c.c_int,c.c_int,c.c_wchar_p]
 K.WaitForSingleObject.argtypes=[c.c_void_p,c.c_uint]
 K.SetEvent.argtypes=K.CloseHandle.argtypes=[c.c_void_p]
+def window_settings(root):
+    """Carry over only FBNeo's local window placement, never the complete offline INI."""
+    import re
+    from ctypes import wintypes as wt
+    path=root/'scratch/offline/config/fbneo64.ini'
+    try:
+        with path.open('rb') as src:
+            data=src.read(1048577)
+    except OSError:
+        return ''
+    if len(data)>1048576:return ''
+    values={}
+    for line in data.splitlines():
+        m=re.fullmatch(rb'(nWindowPosX|nWindowPosY|nWindowSize)[ \t]+(-?[0-9]{1,6})',line.strip())
+        if m:values[m[1]]=int(m[2])
+    out=''
+    size=values.get(b'nWindowSize')
+    if size in (0,1,2,3,4,9999):
+        out+='\nnWindowSize %d\n'%size
+    x,y=values.get(b'nWindowPosX'),values.get(b'nWindowPosY')
+    if x is not None and y is not None and (x,y)!=(-1,-1):
+        # A removed monitor or a minimized window must not hide the title bar.
+        area=wt.RECT(x+16,y+12,x+96,y+24)
+        if c.windll.user32.MonitorFromRect(c.byref(area),0):
+            out+='\nnWindowPosX %d\nnWindowPosY %d\n'%(x,y)
+    return out
+
 def import_buttons(d,rom,mode="stick"):
     # Only import the local player's digital bindings, never machine settings.
     import re
@@ -34,6 +61,7 @@ class Worker:
     rom=Path(os.environ['RB_ROM_DIR']).resolve(strict=True)
     assert (rom/'hsf2j.zip').is_file()
     ini=(ROOT/'cps-low-latency/fbneo64.ini').read_text().replace('roms/',('../../roms/' if rom==(ROOT/'roms').resolve() else rom.as_posix()+'/'))
+    ini+=window_settings(ROOT)
     (d/'config/fbneo64.ini').write_text(ini+'\nbAutoPause 0\n'+ ('nAudVolume 200\n' if auto else ''),encoding='utf8')
     mode=mode or ("auto" if auto else "stick")
     if mode=="stick" or mode.startswith("pad"):

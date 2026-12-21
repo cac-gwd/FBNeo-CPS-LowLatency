@@ -2,6 +2,7 @@
 import os,sys,time,threading,queue,json,subprocess,socket,ipaddress
 from pathlib import Path
 import direct as net,live
+from worker import window_settings
 from diagnostics import summary
 from lobby import MODES, JA, EN
 ROOT=Path(__file__).resolve().parent
@@ -109,9 +110,10 @@ def main():
             if not exe.exists():os.link(ROOT/'fbneo64.exe',exe)
             if not exe.samefile(ROOT/'fbneo64.exe'):raise net.Invalid('build')
             ini=(ROOT/'cps-low-latency/fbneo64.ini').read_text().replace('roms/',('../../roms/' if folder==(ROOT/'roms').resolve() else folder.as_posix()+'/'))
+            ini+=window_settings(ROOT)
             (path/'config/fbneo64.ini').write_text(ini,encoding='utf8')
             subprocess.Popen([exe,'hsf2j','-w'],cwd=path,env=dict(os.environ,FBNEO_D3D11_SAME_RUN_PRESENT='1'))
-            note.set(tr('F5で1Pを設定し終了。標準の保存先から次回読み込みます','Set P1 with F5 and exit. The saved profile loads on next use.'))
+            note.set(tr('F5で1Pを設定し、ゲーム画面を移動して通常終了。次の対戦に反映します。','Set P1 with F5, position the game window and exit normally to save.'))
         except Exception as e:notify(reason(e))
     def settings(visible):
         if busy:return
@@ -145,7 +147,7 @@ def main():
     copy=button(m,4,0,'招待を作成・コピー','Create & copy invite',lambda:make(),2)
     paste=button(m,4,2,'招待を貼り付け','Paste invitation',lambda:read(),2)
     label(m,5,0,'招待にはIPと一時鍵が含まれます。信頼できる相手だけに個別に送り、公開しないでください。','Invites contain your IP and a temporary key. Share only with a trusted friend in private.',4)
-    label(m,6,0,'対戦は約30分。招待は発行から10分・1回限り。','Session ~30 min. Invite valid for 10 min, one use.',4)
+    label(m,6,0,'対戦約30分・招待10分1回限り。画面移動はオフラインで。','Play ~30 min. Invite 10 min, one use. Move window offline.',4)
     label(m,7,0,'ROMフォルダー','ROM folder')
     folderbox=entry(m,7,1,rom,2)
     button(m,7,3,'選択','Browse',lambda:rom.set(filedialog.askdirectory() or rom.get()))

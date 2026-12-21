@@ -9,6 +9,10 @@ Unofficial noncommercial FBNeo modification for a private one-on-one trial. Wind
 5. Both approve after link testing. Insert coins and press start. Disconnect and save diagnostics on both sides before creating a fresh invitation for a rematch. Remove any temporary network permissions after the test.
 6. No relay or automatic port mapping. A direct route is required. Never disable the firewall or use DMZ. Restrict host permission to the specific program, interface, peer and UDP port. Switch hosts if necessary. The host uses one UDP port throughout (38720 by default, configurable from 1024 to 65535). Limit inbound access to the extracted runtime/python.exe, the selected local IP and your friend's public source IP. The guest normally needs no forwarding and uses a dynamic source port. Wait for UDP closed after cancellation. Router and firewall rules must be removed separately.
 
+## Game window placement
+
+Open Offline / F5 buttons, drag the normal game window by its title bar and optionally choose a window scale in the emulator menu. Close the game normally before connecting. Offline and online launches reuse the local position and scale preset, excluding maximization and arbitrary resized dimensions. The emulator can recenter windows that do not fit. Moving or resizing during a match may disconnect the session.
+
 ## Limitations
 
 Use the same 30-minute build on both PCs. Manual sessions end after 108,000 emulated frames (about 30 minutes including game startup), even mid-round. The invitation expires after 10 minutes for joining only. Use a fresh invitation to play again. Up to 8 frames of rollback, no run-ahead. Predicted video and audio may differ from confirmed outcomes. Real WAN performance, device compatibility and security against arbitrary adversaries remain unverified. Test-Direct.cmd runs two automated loopback matches, about three minutes total. No network settings are modified.
