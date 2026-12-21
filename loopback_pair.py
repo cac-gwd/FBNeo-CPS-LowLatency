@@ -6,7 +6,8 @@ def peer(t,guest,ready,out,n,cfg):
         if t.ip not in ('127.0.0.1','::1'):raise ValueError('loopback only')
         diagnostic={}
         r=direct.session(t,t.ip,guest,lambda x:x==t.ip,lambda *v:None,dict(cfg,volume=2,stats=0,diagnostic=diagnostic),n,True,ready)
-        r['diagnostic']=diagnostic
+        from diagnostics import summary
+        r['diagnostic']=summary(diagnostic)
         out.put(r)
     except Exception as ex:
         out.put(dict(error=type(ex).__name__))

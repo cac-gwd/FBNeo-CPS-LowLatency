@@ -7,7 +7,7 @@ Unofficial noncommercial FBNeo modification for a private one-on-one trial. Wind
 3. Host selects IPv4 or IPv6, an assigned local address, a reachable host IP, UDP port (default 38720) and seat. Try 1F delay and 0F audio hold. Copy the invite and start Test & play. Only accept the expected peer. Invites contain the host IP and a secret key. Share only in private with your trusted friend. Protect clipboard history. Cancel and regenerate if exposed. Valid for 10 minutes.
 4. Guest selects Guest, pastes the invite, lists local IPs and chooses a matching address on the active network. Verify the destination with your friend before choosing Test & play. The initial 127.0.0.1 / ::1 settings are for same-PC tests only.
 5. Both approve after link testing. Insert coins and press start. Disconnect and save diagnostics on both sides before creating a fresh invitation for a rematch. Remove any temporary network permissions after the test.
-6. No relay or automatic port mapping. A direct route is required. Never disable the firewall or use DMZ. Restrict host permission to the specific program, interface, peer and UDP port. Switch hosts if necessary.
+6. No relay or automatic port mapping. A direct route is required. Never disable the firewall or use DMZ. Restrict host permission to the specific program, interface, peer and UDP port. Switch hosts if necessary. The host uses one UDP port throughout (38720 by default, configurable from 1024 to 65535). Limit inbound access to the extracted runtime/python.exe, the selected local IP and your friend's public source IP. The guest normally needs no forwarding and uses a dynamic source port. Wait for UDP closed after cancellation. Router and firewall rules must be removed separately.
 
 ## Limitations
 

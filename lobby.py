@@ -2,6 +2,7 @@
 import os,sys,secrets,threading,queue,time
 from pathlib import Path
 import json,ipaddress
+from diagnostics import summary
 import live
 from pair import pair,mp
 
@@ -76,7 +77,7 @@ def main():
         if not diag:return
         path=filedialog.asksaveasfilename(defaultextension='.json',initialfile='match-summary.json')
         if path:
-            Path(path).write_text(json.dumps(diag.copy(),indent=2),encoding='utf8')
+            Path(path).write_text(json.dumps(summary(diag),indent=2,allow_nan=False),encoding='utf8')
             msg.set('診断を保存しました / Report saved')
     label(ttk.Button(frame,command=choose),'1P設定を選ぶ（hsf2j.ini）','Select P1 profile (hsf2j.ini)',16,0,2)
     label(ttk.Button(frame,command=save),'診断を保存（匿名）','Save diagnostics',16,2,2)

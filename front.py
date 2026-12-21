@@ -2,6 +2,7 @@
 import os,sys,time,threading,queue,json,subprocess,socket,ipaddress
 from pathlib import Path
 import direct as net,live
+from diagnostics import summary
 from lobby import MODES, JA, EN
 ROOT=Path(__file__).resolve().parent
 ERR={
@@ -213,9 +214,10 @@ def main():
     def save():
         if busy or not diag:
             note.set(tr('終了後に保存できます','Save after disconnecting'));return
-        token=diag.get('match_id','unmatched')
-        f=filedialog.asksaveasfilename(defaultextension='.json',initialfile=f"hsf2j-{token}-P{diag.get('seat',0)}.json")
-        if f:Path(f).write_text(json.dumps(diag.copy(),indent=2),encoding='utf8')
+        record=summary(diag)
+        token=record.get('match_id','unmatched')
+        f=filedialog.asksaveasfilename(defaultextension='.json',initialfile=f"hsf2j-{token}-P{record.get('seat',0)}.json")
+        if f:Path(f).write_text(json.dumps(record,indent=2,allow_nan=False),encoding='utf8')
     lockable=[]
     def start():
         nonlocal busy,pending,lockable
@@ -271,6 +273,7 @@ def main():
                 if v is None:
                     for w in lockable:w.state(['!disabled'])
                     role()
+                    note.set(note.get()+tr(' / UDP終了',' / UDP closed'))
                     busy=False;go.configure(state='normal',text=tr('再戦（新しい招待）','Rematch (new invite)'))
                 elif isinstance(v,str):note.set(v)
                 elif v[0]=='approval':

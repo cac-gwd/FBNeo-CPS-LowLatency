@@ -37,6 +37,44 @@ class DirectChecks(unittest.TestCase):
         for k,field in enumerate(('protocol','game','dip','speed','initial','build','build','rom')):
             b=bytearray(256);b[k*32]=1
             with self.assertRaisesRegex(Invalid,field):compare(bytes(256),bytes(b))
+    def test_summary_has_no_free_text(self):
+        from diagnostics import summary
+        t=Ticket('127.0.0.1',38720,1,0)
+        private=t.export()
+        record=dict(ip=t.ip,invite=private,key=t.key,username='private-user',
+                    match_id=private,seat=private,frame=13,reason='completed',
+                    state=t.ip,local_input_ms=[1,2,private],hold=float('nan'),
+                    depth_counts={1:2,9:5,private:1},preflight=dict(ms=2,jitter=t.ip),
+                    peers=[dict(role=0,audio=dict(writes=18,ip=t.ip),error=private)])
+        self.assertEqual(summary(record),dict(frame=13,reason='completed',depth_counts={1:2},
+                         preflight=dict(ms=2),peers=[dict(role=0,audio=dict(writes=18),error='error')]))
+
+    def test_waiting_host_releases_single_port(self):
+        import live
+        from unittest.mock import patch
+        for family,ip in [(socket.AF_INET,'127.0.0.1'),(socket.AF_INET6,'::1')]:
+            with socket.socket(family,socket.SOCK_DGRAM) as a:
+                a.bind((ip,0));port=a.getsockname()[1]
+            ready=threading.Event();stop=threading.Event();result=[]
+            def wait():
+                try:session(Ticket(ip,port,1,1),ip,0,lambda _:False,lambda *args:None,{},ready=ready)
+                except InterruptedError:result.append('cancelled')
+            with patch.object(live,'cancelled',stop.is_set):
+                host=threading.Thread(target=wait)
+                host.start()
+                try:
+                    self.assertTrue(ready.wait(3))
+                    with socket.socket(family,socket.SOCK_DGRAM) as probe:
+                        with self.assertRaises(OSError):bind(probe,ip,port,False)
+                    with socket.socket(family,socket.SOCK_DGRAM) as peer:
+                        bind(peer,ip,port,True)
+                        self.assertNotIn(peer.getsockname()[1],(0,port))
+                finally:
+                    stop.set();host.join(2)
+                self.assertFalse(host.is_alive())
+                self.assertEqual(result,['cancelled'])
+            with socket.socket(family,socket.SOCK_DGRAM) as probe:bind(probe,ip,port,False)
+
     def test_cancel(self):
         for family,ip in [(socket.AF_INET,'127.0.0.1'),(socket.AF_INET6,'::1')]:
             with socket.socket(family,socket.SOCK_DGRAM) as a:
@@ -75,6 +113,8 @@ def exercise(t,g,event,result,action):
     try:
         x=session(t,t.ip,g,lambda addr:True,lambda *v:None,dict(mode='auto',volume=2,stats=0,diagnostic=diag),130,True,event)
         assert diag['reason']=='completed' and diag['checks'] and not diag['desync']
+        from diagnostics import summary
+        assert summary(diag)==diag
         assert t.ip not in json.dumps(diag) and t.export() not in json.dumps(diag)
         result.put((g,'ok',x['digest'],diag['match_id']))
     except Exception as ex:result.put((g,type(ex).__name__,'',diag.get('match_id'),diag.get('reason')))

@@ -18,7 +18,7 @@ with zipfile.ZipFile(src,'a',zipfile.ZIP_DEFLATED,compresslevel=1) as z:
         # Third-party binary tool inputs come from the pinned upstream sites.
         if f.name not in ('sodium-1022.tar.gz','python-3.14.11-amd64.zip'):z.write(f,f.as_posix())
     z.writestr('SOURCE-REVISION.txt',ref+'\n')
-files='Friend.cmd Test-Direct.cmd front.py lobby.py net.py procstats.py engine.py worker.py sim.py contact.py live.py direct.py pair.py channel.py loopback_pair.py loopback_check.py fbneo64.exe queue.dll rbcrypto.dll src/burn/drv/capcom/d_cps2.cpp cps-low-latency/fbneo64.ini src/license.txt LICENSE.md cps-low-latency/THIRD-PARTY.md sodium.LICENSE ggpo/LICENSE README.md README-ja.md BUILD.md INTERNET-ja.md NOTICES.md sources.lock'.split()
+files='Friend.cmd Test-Direct.cmd front.py lobby.py diagnostics.py net.py procstats.py engine.py worker.py sim.py contact.py live.py direct.py pair.py channel.py loopback_pair.py loopback_check.py fbneo64.exe queue.dll rbcrypto.dll src/burn/drv/capcom/d_cps2.cpp cps-low-latency/fbneo64.ini src/license.txt LICENSE.md cps-low-latency/THIRD-PARTY.md sodium.LICENSE ggpo/LICENSE README.md README-ja.md BUILD.md INTERNET-ja.md NOTICES.md sources.lock'.split()
 for base in ['third-party','cps-low-latency/licenses']:
     files.extend(sorted(str(f.as_posix()) for f in Path(base).rglob('*') if f.is_file()))
 with zipfile.ZipFile(binfile,'w',zipfile.ZIP_DEFLATED,compresslevel=4) as z,zipfile.ZipFile(src) as s:
