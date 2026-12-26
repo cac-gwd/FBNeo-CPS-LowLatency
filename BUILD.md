@@ -1,4 +1,4 @@
-# Windows x64 • v0.3.0-alpha.1 candidate
+# Windows x64 • v0.3.0-alpha.2 candidate
 
 Base source 4a2b8c2 (CPS-only preview). The experimental source branch is experimental/rollback-netplay. Keep the supplied source archive and the SHA256SUMS.txt file with the binary. Source-only repository archives omit third-party source archives. Supply the separate complete source ZIP.
 
@@ -10,3 +10,4 @@ Base source 4a2b8c2 (CPS-only preview). The experimental source branch is experi
 6. No game data is required to build. The source package uses unmodified third-party archives including upstream tests and examples. Binary imports rely on Windows system components and an already installed VC++ x64 runtime. Read NOTICES.md before redistribution.
 
 日本語　Windows x64の新しい作業先で、付属のスクリプトを上記の順に実行します。コンパイラ等は開発用のみ。取得元とSHA-256は sources.lock で固定し、配布用ZIPにROMや個人設定を追加しないでください。
+For protocol 5, run python -B generate_index.py to regenerate rom-index.json from the checked-in drivers. Use python -B -m unittest multi_checks direct_checks boundary_checks. Set RB_ROM_DIR locally. With your own archives run matrix17.py then oracle17.py from the source build, followed by direct17.py with the desired allowed set IDs as arguments. The latter uses encrypted loopback only. No images or personal profiles are required for builds. Leave automated volume limits in place.
