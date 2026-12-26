@@ -1,4 +1,5 @@
-"""Windows x64 isolated HSF2J frame worker. No external packages."""
+"""Windows x64 isolated CPS frame worker. No external packages."""
+import games as catalog
 import os, ctypes as c, mmap, secrets, struct, shutil, subprocess, time, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
@@ -34,13 +35,15 @@ def window_settings(root):
             out+='\nnWindowPosX %d\nnWindowPosY %d\n'%(x,y)
     return out
 
-def import_buttons(d,rom,mode="stick"):
+def import_buttons(d,rom,mode="stick",game="hsf2j",profile=None):
     # Only import the local player's digital bindings, never machine settings.
     import re
-    source=ROOT/'scratch/offline/config/games/hsf2j.ini' if (ROOT/'Friend.cmd').exists() else rom.parent.parent/'HSF2-play/B/config/games/hsf2j.ini'
+    source=ROOT/'scratch/offline/config/games'/(catalog.allowed(game)+'.ini')
+    if not source.is_file():source=source.with_name('hsf2j.ini')
     if os.environ.get('RB_P1_PROFILE'):
         source=Path(os.environ['RB_P1_PROFILE'])
-    if not source.is_file() or source.name.lower()!='hsf2j.ini' or source.stat().st_size>1024*1024:return 0
+    if profile is not None:source=profile
+    if not source.is_file() or source.name.lower() not in {name+'.ini' for name in catalog.GAMES} or source.stat().st_size>1024*1024:return 0
     pattern=rb'input[ \t]+"P1 (?:Coin|Start|Up|Down|Left|Right|(?:Weak|Medium|Strong) (?:Punch|Kick))"[ \t]+switch[ \t]+0x[0-9a-fA-F]{1,4}'
     lines=[l.strip() for l in source.read_bytes().splitlines() if re.fullmatch(pattern,l.strip())]
     if mode.startswith("pad"):
@@ -51,26 +54,48 @@ def import_buttons(d,rom,mode="stick"):
     if not lines:return 0
     games=d/'config/games'
     games.mkdir(exist_ok=True)
-    (games/'hsf2j.ini').write_bytes(b'version 0x100003\r\n'+b'\r\n'.join(lines)+b'\r\n')
+    target=games/(game+'.ini')
+    payload=b'version 0x100003\r\n'+b'\r\n'.join(lines)+b'\r\n'
+    try:
+        with target.open('xb') as out:out.write(payload)
+    except FileExistsError:
+        if target.stat().st_size!=len(payload) or target.read_bytes()!=payload:raise
     return len(lines)
+def migrate(old,root=ROOT):
+    """Read only whitelisted fields. Never overwrite existing settings."""
+    cfg=root/'scratch/offline/config'
+    cfg.mkdir(parents=True,exist_ok=True)
+    prev=old/'scratch/offline/config/games/hsf2j.ini'
+    keys=0
+    if not (cfg/'games/hsf2j.ini').exists() and prev.is_file():
+        keys=import_buttons(cfg.parent,None,profile=prev)
+    placement=window_settings(old)
+    saved=False
+    if placement and not (cfg/'fbneo64.ini').exists():
+        with (cfg/'fbneo64.ini').open('x',encoding='ascii') as out:out.write(placement)
+        saved=True
+    return keys,saved
+
 class Worker:
- def __init__(self,auto=True,mode=None,volume=None,hold=0):
+ def __init__(self,auto=True,mode=None,volume=None,hold=0,game=None):
     key=secrets.token_hex(16)
     d=self.d=ROOT/'scratch'/key
     (d/'config').mkdir(parents=True)
     rom=Path(os.environ['RB_ROM_DIR']).resolve(strict=True)
-    assert (rom/'hsf2j.zip').is_file()
+    self.rom=rom
+    self.game=catalog.allowed(game or os.environ.get('RB_GAME','hsf2j'))
+    if catalog.missing(rom,self.game):raise ValueError('rom')
     ini=(ROOT/'cps-low-latency/fbneo64.ini').read_text().replace('roms/',('../../roms/' if rom==(ROOT/'roms').resolve() else rom.as_posix()+'/'))
     ini+=window_settings(ROOT)
     (d/'config/fbneo64.ini').write_text(ini+'\nbAutoPause 0\n'+ ('nAudVolume 200\n' if auto else ''),encoding='utf8')
     mode=mode or ("auto" if auto else "stick")
     if mode=="stick" or mode.startswith("pad"):
-        if not import_buttons(d,rom,mode):raise ValueError("Missing local P1 profile")
+        if not import_buttons(d,rom,mode,self.game):raise ValueError("Missing local P1 profile")
     if auto:volume=min(2,2 if volume is None else volume)
     if volume is not None and not 0<=volume<=100:raise ValueError('volume')
     os.link(ROOT/'fbneo64.exe',d/'fbneo64.exe')
     (d/'plan.txt').write_text('1\n')
-    env=dict(os.environ,FBNEO_TEST_AUDIO_CHECK='1',RB_LAB=key,FBNEO_CPS2_QUIET='1',FBNEO_CPS2_TEST_PLAN=str(d/'plan.txt'),FBNEO_D3D11_SAME_RUN_PRESENT='1',FBNEO_RA_PROFILES='0')
+    env=dict(os.environ,FBNEO_TEST_AUDIO_CHECK='1',RB_GAME=self.game,RB_LAB=key,FBNEO_CPS2_QUIET='1',FBNEO_CPS2_TEST_PLAN=str(d/'plan.txt'),FBNEO_D3D11_SAME_RUN_PRESENT='1',FBNEO_RA_PROFILES='0')
     if not auto:
         for k in ('FBNEO_TEST_AUDIO_CHECK','FBNEO_CPS2_QUIET','FBNEO_CPS2_TEST_PLAN'):env.pop(k,None)
     env.pop("RB_VOLUME",None)
@@ -79,7 +104,7 @@ class Worker:
     env["RB_HOLD"]=str(int(hold))
     self.buf=mmap.mmap(-1,4096+384*224*4,tagname=key)
     self.q,self.a=(K.CreateEventW(None,0,0,key+i) for i in 'QA')
-    self.p=subprocess.Popen([d/'fbneo64.exe','hsf2j','-w'],cwd=d,env=env)
+    self.p=subprocess.Popen([d/'fbneo64.exe',self.game,'-w'],cwd=d,env=env)
     try:
         self.initial=self.read()
         if volume is not None:

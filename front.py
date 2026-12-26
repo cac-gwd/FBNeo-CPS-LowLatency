@@ -2,7 +2,8 @@
 import os,sys,time,threading,queue,json,subprocess,socket,ipaddress
 from pathlib import Path
 import direct as net,live
-from worker import window_settings
+import games
+from worker import window_settings,import_buttons,migrate
 from diagnostics import summary
 from lobby import MODES, JA, EN
 ROOT=Path(__file__).resolve().parent
@@ -13,10 +14,13 @@ ERR={
  'expired':('招待期限切れ。再発行し時計を確認してください','Invite expired. Check clocks and reissue.'),
  'invite':('招待を再発行してください','Copy a new invitation'),
  'protocol':('招待形式または通信版が違います','Invitation or protocol mismatch'),
- 'hsf2j.zip':('ROMフォルダーに hsf2j.zip がありません','Missing hsf2j.zip in the ROM folder'),
- 'hsf2.zip':('親ROM hsf2.zip がありません','Missing parent ROM hsf2.zip'),
  'desync':('同期が一致しないため終了しました','Stopped due to desync'),
- 'rom':('hsf2j.zip と hsf2.zip の内容を確認してください','Check hsf2j.zip and hsf2.zip'),
+ 'rom':('ROMの不足・内容を確認してください','Check ROM files and contents'),
+ 'process_exit':('ゲームが予期せず終了しました','Game exited unexpectedly'),
+ 'local_cancel':('自分の操作で終了しました','Local cancellation'),
+ 'remote_close':('相手側で接続が終了しました','Peer disconnected'),
+ 'input_gap':('入力履歴の範囲を超えました','Input history exceeded'),
+ 'emulator':('エミュレーターの応答・描画エラー','Emulator response / display error'),
  'game':('ゲームまたは版が違います','Game / revision mismatch'),
  'initial':('ゲーム初期状態が違います','Initial state mismatch'),
  'speed':('速度・サウンド設定が違います','Speed or sound mismatch'),
@@ -43,7 +47,7 @@ def interfaces():
     ps=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
     result={'127.0.0.1':'Loopback','::1':'Loopback'}
     data=subprocess.check_output([ps,'-NoProfile','-NonInteractive','-Command',
-        "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);ConvertTo-Json -Compress -InputObject @(Get-NetIPAddress -AddressState Preferred | Select-Object IPAddress,InterfaceAlias)"],
+        "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);ConvertTo-Json -Compress -InputObject @(Get-NetIPConfiguration | Sort-Object @{Expression={if($_.IPv4DefaultGateway -or $_.IPv6DefaultGateway){0}else{1}}},InterfaceIndex | ForEach-Object {Get-NetIPAddress -InterfaceIndex $_.InterfaceIndex -AddressState Preferred -ErrorAction SilentlyContinue | Where-Object {-not $_.SkipAsSource} | Select-Object IPAddress,InterfaceAlias})"],
         creationflags=subprocess.CREATE_NO_WINDOW,stderr=subprocess.DEVNULL,timeout=8)
     for item in json.loads(data.decode('utf8')):
         try:ip=net.address(item['IPAddress'])
@@ -56,7 +60,7 @@ def main():
     if lib.is_dir():handle=os.add_dll_directory(str(lib))
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
-    root=tk.Tk();root.title('CPS Rollback   •   HSF2J   /   Direct UDP 4')
+    root=tk.Tk();root.title('CPS Rollback   •   CPS 17   /   Direct UDP 5')
     wrap=ttk.Frame(root,padding=12);wrap.pack(fill='both',expand=True)
     lang=tk.IntVar(value=0)
     def tr(j,e):return e if lang.get() else j
@@ -72,33 +76,61 @@ def main():
         w.current(i);w.grid(row=r,column=c,padx=4,pady=4,sticky='ew');return w
     def entry(parent,r,c,v,n=1):
         w=ttk.Entry(parent,textvariable=v,width=20);w.grid(row=r,column=c,columnspan=n,padx=4,sticky='ew');return w
-    label(wrap,0,0,'ハイパーストリートファイターII 日本版','Hyper Street Fighter II (Japan)',3)
+    prefs=ROOT/'scratch/match.json'
+    ids=list(games.GAMES)
+    previous='hsf2j';default_delay=0
+    try:
+        if prefs.stat().st_size<256 and '--test' not in sys.argv:
+            p=json.loads(prefs.read_text('utf8'))
+            previous=games.allowed(p['game'])
+            if type(p['delay']) is int and p['delay'] in range(4):default_delay=p['delay']
+    except (OSError,ValueError,TypeError,KeyError):pass
+    picker=ttk.Combobox(wrap,state='readonly',width=60,values=ids)
+    picker.grid(row=0,column=0,columnspan=3,padx=4,sticky='ew')
+    picker.current(ids.index(previous))
+    def game():return games.allowed(ids[picker.current()])
+    def remember(event=None):
+        nonlocal pending
+        if event:
+            pending=None
+            if event.widget==picker:pro.set('')
+        if '--test' in sys.argv:return
+        try:
+            prefs.parent.mkdir(exist_ok=True)
+            prefs.write_text(json.dumps(dict(game=game(),delay=delay.current())),'utf8')
+        except OSError:note.set(tr('設定を保存できません','Could not save settings'))
+    picker.bind('<<ComboboxSelected>>',remember)
     ttk.Checkbutton(wrap,text='English',variable=lang,command=lambda:refresh()).grid(row=0,column=3)
     mainpane=ttk.Frame(wrap);mainpane.grid(row=2,column=0,columnspan=4,sticky='ew')
     for i in range(4):wrap.columnconfigure(i,weight=1);mainpane.columnconfigure(i,weight=1)
-    note=tk.StringVar(value='hsf2j   •   UDP  /  IPv4 + IPv6')
+    note=tk.StringVar(value='CPS   •   UDP  /  IPv4 + IPv6')
     diag={};pending=None;events=queue.Queue();stop=threading.Event();busy=False
     allowed={'127.0.0.1':'Loopback','::1':'Loopback'}
     rom=tk.StringVar(value=os.environ.get('RB_ROM_DIR',str(ROOT/'roms')))
-    profile=ROOT/'scratch/offline/config/games/hsf2j.ini'
     pro=tk.StringVar(value=os.environ.get('RB_P1_PROFILE',''))
     def bindings():
         if pro.get():os.environ['RB_P1_PROFILE']=pro.get()
-        elif profile.is_file() and ((ROOT/'Friend.cmd').exists() or not (Path(rom.get()).parent.parent/'HSF2-play/B/config/games/hsf2j.ini').exists()):
-            os.environ['RB_P1_PROFILE']=str(profile)
         else:os.environ.pop('RB_P1_PROFILE',None)
     guest=tk.IntVar();ip=tk.StringVar(value='127.0.0.1');port=tk.StringVar(value='38720')
     here=tk.StringVar(value='127.0.0.1')
-    def notify(kind):note.set(tr(*ERR.get(kind,ERR['unknown'])))
+    def notify(kind):
+        msg=tr(*ERR.get(kind,ERR['unknown']))
+        if kind=='rom':msg+='  '+' + '.join(games.archives(game()))
+        note.set(msg)
     def local():
         if busy:return
         bindings()
+        os.environ['RB_GAME']=game()
         os.environ['RB_ROM_DIR']=rom.get()
         subprocess.Popen([sys.executable,'-B','-X','utf8',str(ROOT/'lobby.py'),'--local'],cwd=ROOT)
     def romdir():
         folder=Path(rom.get()).resolve()
-        for n in ('hsf2j.zip','hsf2.zip'):
-            if not (folder/n).is_file():raise net.Invalid(n)
+        try:absent=games.missing_parts(folder,game())
+        except (OSError,games.zipfile.BadZipFile):raise net.Invalid('rom') from None
+        if absent:
+            if '--test' not in sys.argv:
+                messagebox.showerror('ROM',tr('不足または版違い','Missing or wrong revision')+'\n'+' + '.join(games.archives(game()))+'\n'+', '.join(absent[:8])+(' …' if len(absent)>8 else ''))
+            raise net.Invalid('rom')
         return folder
     def offline():
         if busy:return
@@ -112,9 +144,20 @@ def main():
             ini=(ROOT/'cps-low-latency/fbneo64.ini').read_text().replace('roms/',('../../roms/' if folder==(ROOT/'roms').resolve() else folder.as_posix()+'/'))
             ini+=window_settings(ROOT)
             (path/'config/fbneo64.ini').write_text(ini,encoding='utf8')
-            subprocess.Popen([exe,'hsf2j','-w'],cwd=path,env=dict(os.environ,FBNEO_D3D11_SAME_RUN_PRESENT='1'))
+            if not (path/'config/games'/(game()+'.ini')).exists():
+                bindings()
+                import_buttons(path,folder,game=game())
+            subprocess.Popen([exe,game(),'-w'],cwd=path,env=dict(os.environ,FBNEO_D3D11_SAME_RUN_PRESENT='1'))
             note.set(tr('F5で1Pを設定し、ゲーム画面を移動して通常終了。次の対戦に反映します。','Set P1 with F5, position the game window and exit normally to save.'))
         except Exception as e:notify(reason(e))
+    def transfer():
+        if busy:return
+        selected=filedialog.askopenfilename(title=tr('旧版の Friend.cmd を選択','Select previous Friend.cmd'),filetypes=[('Friend.cmd','Friend.cmd')])
+        if not selected:return
+        try:
+            count,position=migrate(Path(selected).parent)
+            note.set(tr(f'1P {count}項目を取込。位置・倍率の取込 {int(position)}件。既存設定は保持しました。',f'Imported {count} P1 keys, {int(position)} placement profile. Kept existing settings.'))
+        except OSError:notify('profile')
     def settings(visible):
         if busy:return
         for w in peer_fields:
@@ -143,17 +186,18 @@ def main():
     label(m,3,0,'自分の座席','My seat')
     seat=choose(m,3,1,['1P','2P'])
     label(m,3,2,'入力ディレイ (F)','Input delay (F)')
-    delay=choose(m,3,3,[0,1,2,3],1)
+    delay=choose(m,3,3,[0,1,2,3],default_delay)
+    delay.bind("<<ComboboxSelected>>",remember)
     copy=button(m,4,0,'招待を作成・コピー','Create & copy invite',lambda:make(),2)
     paste=button(m,4,2,'招待を貼り付け','Paste invitation',lambda:read(),2)
     label(m,5,0,'招待にはIPと一時鍵が含まれます。信頼できる相手だけに個別に送り、公開しないでください。','Invites contain your IP and a temporary key. Share only with a trusted friend in private.',4)
-    label(m,6,0,'対戦約30分・招待10分1回限り。画面移動はオフラインで。','Play ~30 min. Invite 10 min, one use. Move window offline.',4)
+    label(m,6,0,'対戦約30分・招待10分1回限り。倍率変更はオフラインで。','Play ~30 min. Invite 10 min, one use. Resize offline.',4)
     label(m,7,0,'ROMフォルダー','ROM folder')
     folderbox=entry(m,7,1,rom,2)
     button(m,7,3,'選択','Browse',lambda:rom.set(filedialog.askdirectory() or rom.get()))
     label(m,8,0,'自分の入力','Input device')
     mine=choose(m,8,1,JA)
-    button(m,8,2,'1P設定を選ぶ (hsf2j.ini)','Choose P1 profile (hsf2j.ini)',lambda:pro.set(filedialog.askopenfilename(filetypes=[('hsf2j.ini','hsf2j.ini')]) or pro.get()),2)
+    button(m,8,2,'1P設定を選ぶ (.ini)','Choose P1 profile (.ini)',lambda:pro.set(filedialog.askopenfilename(filetypes=[('P1','*.ini')]) or pro.get()),2)
     label(m,9,0,'音声保留 (F)','Audio hold (F)')
     hold=choose(m,9,1,[0,1,2,3])
     label(m,9,2,'音量 (%)','Volume (%)')
@@ -163,11 +207,16 @@ def main():
     button(m,10,2,'匿名診断を保存','Save diagnostics',lambda:save(),2)
     go=button(m,11,0,'通信確認 → 対戦開始','Test & play',lambda:start(),2)
     button(m,11,2,'切断・キャンセル','Disconnect / cancel',stop.set,2)
+    button(m,12,0,'旧版の設定を引き継ぐ（旧 Friend.cmd を選択）','Import settings from previous Friend.cmd',transfer,4)
     peer_fields=[v for v in m.winfo_children() if int(v.grid_info()['row'])<7 or int(v.grid_info()['row'])==11]
     qline=tk.StringVar()
     ttk.Label(wrap,textvariable=qline,wraplength=660).grid(row=3,column=0,columnspan=4,pady=5)
     ttk.Label(wrap,textvariable=note,wraplength=660).grid(row=4,column=0,columnspan=4,pady=5)
     def refresh():
+        idx=picker.current()
+        flags={'internet':tr('実戦済・旧版','WAN (prior)'), 'local':tr('仮対応・ローカル確認','Trial / local'), 'experimental':tr('実験的','Experimental'), 'blocked':tr('使用不可','Blocked'),'untested':tr('未検証','Untested')}
+        picker.configure(values=[f"{tr(games.GAMES[g]['Title'],games.EN[g])}  [{g}]  {flags[games.STATUS[g]]}" for g in ids])
+        picker.current(idx)
         for widget,j,e in labels:widget.configure(text=tr(j,e))
         i=mine.current();mine.configure(values=tr(JA,EN));mine.current(i)
     def options():
@@ -179,7 +228,14 @@ def main():
         copy.configure(state='disabled' if guest.get() else 'normal')
         paste.configure(state='normal' if guest.get() else 'disabled')
     def scan():
-        try:allowed.update(interfaces());options()
+        try:
+            found=interfaces()
+            allowed.update(found);options()
+            if net.address(here.get()).is_loopback:
+                for ipaddr in found:
+                    ipobj=net.address(ipaddr)
+                    if ipobj.version==4+2*family.current() and not ipobj.is_loopback:
+                        here.set(ipaddr);break
         except Exception:notify('route')
     def change(*args):
         options()
@@ -188,6 +244,7 @@ def main():
     here.trace_add('write',lambda *a:alias.set(allowed.get(here.get(),'' )[:18]))
     def target():return net.endpoint(ip.get().strip(),port.get(),4+2*family.current())
     def check(t):
+        if t.game!=game():raise net.Invalid('game')
         if (target()!= (t.ip,t.port) or t.delay!=delay.current() or seat.current()!=t.seat^guest.get()):raise net.Invalid('retry')
         a=net.address(here.get())
         if a.version!=net.address(t.ip).version or a.is_loopback!=net.address(t.ip).is_loopback:raise net.Invalid('family')
@@ -196,7 +253,7 @@ def main():
         nonlocal pending
         if guest.get() or busy:return
         try:
-            t=net.Ticket(*target(),seat.current(),delay.current());check(t)
+            t=net.Ticket(*target(),seat.current(),delay.current(),game=game());check(t)
             if not messagebox.askokcancel('UDP',tr('IPと一時鍵をコピーします。クリップボード履歴と同期に注意してください。','Copy IP and secret? Beware clipboard history and sync.')):return
             root.clipboard_clear();root.clipboard_append(t.export());pending=t
             note.set(tr('招待をコピーしました。まだ待ち受けていません。','Copied. Not listening yet.'))
@@ -209,7 +266,9 @@ def main():
             t=net.Ticket.read(root.clipboard_get().strip())
             family.current(int(net.address(t.ip).version==6));options()
             if net.address(here.get()).version!=net.address(t.ip).version:here.set('::1' if family.current() else '127.0.0.1')
-            ip.set(t.ip);port.set(str(t.port));seat.current(1-t.seat);delay.current(t.delay);pending=t
+            if game()!=t.game:pro.set('')
+            picker.current(ids.index(t.game))
+            ip.set(t.ip);port.set(str(t.port));seat.current(1-t.seat);delay.current(t.delay);pending=t;remember()
             note.set(tr('自分の接続元IPを選び、招待内容を確認してください','Select your bind address and verify the invitation.'))
         except net.Invalid as e:notify(str(e))
         except Exception:notify('invite')
@@ -218,7 +277,7 @@ def main():
             note.set(tr('終了後に保存できます','Save after disconnecting'));return
         record=summary(diag)
         token=record.get('match_id','unmatched')
-        f=filedialog.asksaveasfilename(defaultextension='.json',initialfile=f"hsf2j-{token}-P{record.get('seat',0)}.json")
+        f=filedialog.asksaveasfilename(defaultextension='.json',initialfile=f"{record.get('game','CPS')}-{token}-P{record.get('seat',0)}.json")
         if f:Path(f).write_text(json.dumps(record,indent=2,allow_nan=False),encoding='utf8')
     lockable=[]
     def start():
@@ -231,13 +290,14 @@ def main():
             bindings()
             config=dict(mode=MODES[mine.current()],volume=int(volume.get()),stats=stats.current(),hold=hold.current(),diagnostic=diag)
             if not messagebox.askokcancel('UDP',tr('接続先と役割を確認してください','Confirm endpoint and role')+
-                f'\nIPv{family.get()[-1]}   {t.ip}   UDP {t.port}\n'+('Guest' if g else 'Host')+f'   {seat.get()}   {t.delay}F\nBind   {addr}'):return
+                f'\n{picker.get()}\nIPv{family.get()[-1]}   {t.ip}   UDP {t.port}\n'+('Guest' if g else 'Host')+f'   {seat.get()}   {t.delay}F\nBind   {addr}'):return
         except net.Invalid as e:notify(str(e));return
         pending=None;busy=True;go.configure(state='disabled')
         lockable=[w for w in m.winfo_children() if 0<=int(w.grid_info()['row'])<=9 and not isinstance(w,ttk.Label)]
+        lockable.append(picker)
         for w in lockable:w.state(['disabled'])
         stop.clear();qline.set('')
-        diag.clear();diag.update(protocol=4,seat=seat.current()+1,family=family.get(),guest=bool(g),hold=config['hold'],delay=t.delay,state='connecting')
+        diag.clear();diag.update(game=t.game,protocol=5,seat=seat.current()+1,family=family.get(),guest=bool(g),hold=config['hold'],delay=t.delay,state='connecting')
         note.set(tr('接続待ち・60秒','Waiting for peer (60 s)'))
         def approve(ip):
             response=queue.Queue(1);events.put(('approval',ip,response))
@@ -264,7 +324,9 @@ def main():
                 diag.update(state='finished',checks=r['checks'],maximum=r['maximum'])
                 events.put(('finished',))
             except Exception as e:
-                diag['state']=reason(e);events.put(('end',reason(e)))
+                code=diag.get('reason') or reason(e)
+                if code=='error':code=reason(e)
+                diag['state']=code;events.put(('end',code))
             finally:events.put(None)
         threading.Thread(target=run).start()
     def pump():
@@ -303,22 +365,23 @@ def main():
         original=rom.get()
         with tempfile.TemporaryDirectory() as tmp:
             rom.set(tmp)
-            for expected in ('hsf2j.zip','hsf2.zip'):
+            for expected in ('hsf2j.zip',):
                 try:romdir()
-                except net.Invalid as err:assert str(err)==expected
+                except net.Invalid as err:assert str(err)=='rom'
                 else:raise AssertionError('missing ROM check')
-                (Path(tmp)/expected).touch()
-            assert romdir()==Path(tmp).resolve()
+
         rom.set(original)
         settings(True);root.update();assert not go.winfo_ismapped()
         settings(False);root.update();assert go.winfo_ismapped()
         clip=[]
         root.clipboard_clear=clip.clear;root.clipboard_append=clip.append;root.clipboard_get=lambda:clip[0]
         messagebox.askokcancel=lambda *a:True
+        picker.current(ids.index('ssf2xj'))
         family.current(1);change();seat.current(1);make()
+        picker.current(0)
         guest.set(1);role();read();lang.set(1);refresh();root.update()
         assert target()==('::1',38720) and seat.current()==0 and not busy
-        assert pending and pending.delay==1 and mine.current()==0
+        assert pending and pending.delay==0 and game()=='ssf2xj' and mine.current()==0
         clip[0]='file:///not-an-invite';read();assert not pending and not busy
         root.destroy();print('Direct GUI OK')
     else:root.mainloop()

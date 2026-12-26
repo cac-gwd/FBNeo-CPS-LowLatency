@@ -1,4 +1,5 @@
 """Export only match counters and closed vocabularies. No free-form log text."""
+import games
 import math
 import re
 
@@ -6,16 +7,16 @@ _COUNTS = set("""
 protocol seat hold delay frame fps rollbacks maximum checks rtt jitter empty errors
 waits elapsed_s game_fps probes_received jitter_sd_ms packet_gap_pct input_packets
 mean_depth corrections wait_frames wait_ms skipped present_failures audio_empty
-audio_errors write_gaps
+audio_errors write_gaps pauses moves final_gap
 """.split())
 _TRIPLES = ('ping_ms_p50_p95_p99', 'lead_estimate_frames', 'interval_ms',
             'local_input_ms', 'local_present_ms')
 _STATES = set("""
 starting connecting finished ok interrupted port family address expired invite
 protocol hsf2j.zip hsf2.zip desync rom game initial speed dip build profile retry
-timeout used cancel route unknown options local
+timeout used cancel route unknown options local process_exit emulator input_gap remote_close local_cancel
 """.split())
-_REASONS = {'completed','desync','local_cancel','timeout','remote_close','error'}
+_REASONS = {'completed','desync','local_cancel','timeout','remote_close','error','process_exit','input_gap','emulator'}
 
 
 def _number(x):
@@ -42,7 +43,7 @@ def summary(src):
     for k in ('desync', 'disconnected', 'guest'):
         if type(src.get(k)) is bool:
             out[k] = src[k]
-    for k, allowed in [('family', (4, 6, 'IPv4', 'IPv6')), ('game', ('hsf2j',)),
+    for k, allowed in [('family', (4, 6, 'IPv4', 'IPv6')), ('game', games.GAMES),
                        ('mode', ('local',)), ('state', _STATES), ('reason', _REASONS)]:
         v = src.get(k)
         if type(v) in (str, int) and v in allowed:

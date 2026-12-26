@@ -1253,7 +1253,8 @@ int RunMessageLoop()
                     if (Msg.message==WM_KEYDOWN && Msg.wParam==VK_ESCAPE) { PostQuitMessage(0); continue; }
                     if (Msg.message==WM_COMMAND || Msg.message==WM_KEYDOWN || Msg.message==WM_SYSKEYDOWN ||
                         Msg.message==WM_KEYUP || Msg.message==WM_SYSKEYUP || Msg.message==WM_CHAR ||
-                        (Msg.message>=WM_MOUSEFIRST && Msg.message<=WM_MOUSELAST)) continue;
+                        (Msg.message>=WM_MOUSEFIRST && Msg.message<=WM_MOUSELAST &&
+                         !(GetCapture()==hScrnWnd && (Msg.message==WM_MOUSEMOVE || Msg.message==WM_LBUTTONUP)))) continue;
                 }
                 // A message is waiting to be processed
 				if (Msg.message == WM_QUIT)	{											// Quit program

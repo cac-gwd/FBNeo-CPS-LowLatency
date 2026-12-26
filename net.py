@@ -7,19 +7,8 @@ from collections import deque
 SESSION_FRAMES=108_000
 PACK=struct.Struct('!4sBBIiI12H')
 def identity(w):
-    src=(ROOT/'src/burn/drv/capcom/d_cps2.cpp').read_bytes().split(b'Hsf2jRomDesc[] = {')[1].split(b'};')[0]
-    wanted=[(int(a,16),int(b,16)) for a,b in re.findall(rb'"\s*,\s*(0x\w+),\s*(0x\w+)',src)]
-    if len(wanted)!=16:raise RuntimeError('ROM manifest')
-    ids={}
-    for name in ['hsf2j.zip','hsf2.zip']:
-        with zipfile.ZipFile(Path(os.environ['RB_ROM_DIR'])/name) as z:
-            for item in z.infolist():
-                k=item.file_size,item.CRC
-                if k in wanted:
-                    digest=hashlib.sha256(z.read(item)).digest()
-                    if ids.setdefault(k,digest)!=digest:raise ValueError('ambiguous ROM')
-    h=hashlib.sha256(b'RB01:hsf2j:hs2j.03c:0F')
-    for k in wanted:h.update(ids[k])
+    import games
+    h=hashlib.sha256(games.fingerprint(w))
     for p in ['fbneo64.exe','queue.dll']:h.update((ROOT/p).read_bytes())
     h.update(w.buf[12:52])
     return h.digest()
@@ -53,7 +42,7 @@ def case(w,role,sock,bar,key,config):
         payload=PACK.pack(b'RBL1',role,1,min(tick,n-1),cf,crc(e.history[cf]) if cf>=0 else 0,*recent)
         if rng.random()>=loss:
             wait=max(0,rtt/2+rng.uniform(-jitter,jitter))
-            due=tick+math.ceil(wait*59.63/1000)
+            due=tick+math.ceil(wait*w.initial[-1]/100/1000)
             heapq.heappush(pending,(due,tick,tag(key,payload)))
         else:drops+=1
         while pending and pending[0][0]<=tick:sock.send(heapq.heappop(pending)[2])

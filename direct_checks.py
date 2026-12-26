@@ -22,7 +22,7 @@ class DirectChecks(unittest.TestCase):
         for ip in ['::1','127.0.0.1']:
             x=Ticket(ip,23456,1,1);self.assertEqual(Ticket.read(x.export()),x)
             self.assertNotIn(ip,repr(x))
-            for bad in [x.export()+'!',x.export().replace('HSF2J4','HSF2J3'),'file:///example','https://invalid','1'*800]:
+            for bad in [x.export()+'!',x.export().replace('CPS5','HSF2J3'),'file:///example','https://invalid','1'*800]:
                 with self.assertRaises(Invalid):Ticket.read(bad)
             with self.assertRaises(Invalid):replace(x,issued=0).check()
     def test_ip(self):

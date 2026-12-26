@@ -1,5 +1,6 @@
 """Local dual-client launcher. No Tk root in spawned workers."""
 import os,sys,secrets,threading,queue,time
+import games
 from pathlib import Path
 import json,ipaddress
 from diagnostics import summary
@@ -15,7 +16,8 @@ def main():
     import tkinter as tk
     from tkinter import ttk,filedialog
     root=tk.Tk()
-    root.title('CPS Rollback Lab   •   hsf2j   /   localhost')
+    game=games.allowed(os.environ.get('RB_GAME','hsf2j'))
+    root.title(f'CPS Rollback Lab   •   {game}   /   localhost')
     root.columnconfigure(0,weight=1)
     frame=ttk.Frame(root,padding=12)
     frame.grid(sticky='ew')
@@ -69,7 +71,7 @@ def main():
     diag={}
     profile=tk.StringVar()
     def choose():
-        f=filedialog.askopenfilename(filetypes=[('hsf2j.ini','hsf2j.ini')])
+        f=filedialog.askopenfilename(filetypes=[('P1','*.ini')])
         if f:
             profile.set(f)
             msg.set('1P設定を指定 / P1 bindings selected')
@@ -79,7 +81,7 @@ def main():
         if path:
             Path(path).write_text(json.dumps(summary(diag),indent=2,allow_nan=False),encoding='utf8')
             msg.set('診断を保存しました / Report saved')
-    label(ttk.Button(frame,command=choose),'1P設定を選ぶ（hsf2j.ini）','Select P1 profile (hsf2j.ini)',16,0,2)
+    label(ttk.Button(frame,command=choose),'1P設定を選ぶ（*.ini）','Select P1 profile (*.ini)',16,0,2)
     label(ttk.Button(frame,command=save),'診断を保存（匿名）','Save diagnostics',16,2,2)
     def refresh():
         for widget,j,e in items:widget.configure(text=j if ja.get() else e)
@@ -97,7 +99,7 @@ def main():
             single=(side,endpoint,int(port.get()),bytes.fromhex(code.get()),d) if not both else None
             if single and (len(single[3])!=16 or not 1024<=single[2]<=65535):raise ValueError()
             cfg=dict(rtt=int(rtt.get()),jitter=int(jitter.get()),loss=int(loss.get()),burst=int(burst.get()),swap=int(swap.get()),pause=int(pause.get()),volume=int(volume.get()),hold=int(hold.get()),stats=stats.current())
-            if not all((Path(rom.get())/name).is_file() for name in ['hsf2j.zip','hsf2.zip']):raise ValueError()
+            if games.missing_parts(Path(rom.get()),game):raise ValueError()
         except ValueError:
             msg.set('ROMと設定を確認 / Check ROMs and options');return
         os.environ['RB_ROM_DIR']=rom.get()

@@ -4,6 +4,7 @@ import ctypes as C, secrets, struct, hashlib, threading, socket, select, time
 import base64, ipaddress, re, statistics, dataclasses, math
 from time import perf_counter as now
 from net import SESSION_FRAMES
+import games
 
 DLL=Path(__file__).resolve().with_name('rbcrypto.dll')
 if hashlib.sha256(DLL.read_bytes()).hexdigest()!='8742ade40a062a2b07092c4a66248eab379354d72808c88c7d344b81494d2f2f':
@@ -14,8 +15,8 @@ for call in (lib.rb_seal,lib.rb_open):
     call.argtypes=[C.c_void_p,C.c_char_p,C.c_ulonglong,C.c_char_p,C.c_char_p]
     call.restype=C.c_int
 WIRE=struct.Struct('!16sBI')
-TICKET=struct.Struct('!B16sHBBI16s32s')
-PREFIX='HSF2J4.'
+TICKET=struct.Struct('!B16sHBBI16s32s12s')
+PREFIX='CPS5.'
 class Invalid(ValueError):pass
 
 def address(value):
@@ -48,7 +49,10 @@ class Ticket:
     issued:int=dataclasses.field(default_factory=lambda:int(time.time()))
     sid:bytes=dataclasses.field(default_factory=lambda:secrets.token_bytes(16))
     key:bytes=dataclasses.field(default_factory=lambda:secrets.token_bytes(32))
+    game:str='hsf2j'
     def check(self):
+        try:games.allowed(self.game)
+        except ValueError:raise Invalid('game') from None
         address(self.ip);portnum(self.port)
         if self.seat not in (0,1) or self.delay not in range(4):raise Invalid('options')
         if not -120<=time.time()-self.issued<600:raise Invalid('expired')
@@ -56,15 +60,15 @@ class Ticket:
         return self
     def export(self):
         a=address(self.check().ip)
-        return PREFIX+base64.urlsafe_b64encode(TICKET.pack(a.version,a.packed,self.port,self.seat,self.delay,self.issued,self.sid,self.key)).decode()
+        return PREFIX+base64.urlsafe_b64encode(TICKET.pack(a.version,a.packed,self.port,self.seat,self.delay,self.issued,self.sid,self.key,self.game.encode("ascii"))).decode()
     @classmethod
     def read(cls,text):
         if not isinstance(text,str) or not text.startswith(PREFIX) or len(text)>160:raise Invalid('protocol')
         try:
-            ver,raw,port,seat,delay,issued,sid,key=TICKET.unpack(base64.b64decode(text[len(PREFIX):],altchars=b'-_',validate=True))
+            ver,raw,port,seat,delay,issued,sid,key,game=TICKET.unpack(base64.b64decode(text[len(PREFIX):],altchars=b'-_',validate=True))
             ip=ipaddress.ip_address(raw[:4] if ver==4 else raw)
         except (ValueError,struct.error):raise Invalid('invite') from None
-        obj=cls(str(ip),port,seat,delay,issued,sid,key).check()
+        obj=cls(str(ip),port,seat,delay,issued,sid,key,game.rstrip(b'\0').decode('ascii','replace')).check()
         if text!=obj.export():raise Invalid('invite')
         return obj
 
@@ -210,7 +214,7 @@ def manifest(w,n,t):
     import net
     # Separate checks for understandable diagnostics. No config files on the wire.
     detail=bytes(w.buf[12:52])
-    seq=(b'RB04'+struct.pack('!IBB',n,t.seat,t.delay),b'hsf2j:hs2j.03c',detail[36:40],detail[28:36],detail[:28],
+    seq=(b'RB05'+struct.pack('!IBB',n,t.seat,t.delay),t.game.encode('ascii'),detail[36:40],detail[28:36],detail[:28],
          *(Path(__file__).with_name(x).read_bytes() for x in ('fbneo64.exe','queue.dll')))
     return b''.join(hashlib.sha256(x).digest() for x in seq)+net.identity(w)
 
@@ -283,12 +287,12 @@ def session(t,local,guest,approve,report,cfg,n=SESSION_FRAMES,auto=False,ready=N
         try:
             if cfg.get('diagnostic') is not None:
                 cfg['diagnostic'].update(match_id=hashlib.sha256(b'diagnostics-v1'+p.context).hexdigest()[:24],
-                    family=here.version,guest=bool(guest),seat=1+(t.seat^int(guest)),protocol=4)
+                    family=here.version,guest=bool(guest),seat=1+(t.seat^int(guest)),protocol=5,game=t.game)
             report('testing',{})
             metrics=quality(p)
             if report('quality',metrics) is False:raise InterruptedError()
             consent(p)
-            with live.Worker(auto,cfg.get('mode'),cfg.get('volume',10),cfg.get('hold',0)) as w:
+            with live.Worker(auto,cfg.get('mode'),cfg.get('volume',10),cfg.get('hold',0),game=t.game) as w:
                 try:meta=manifest(w,n,t)
                 except (KeyError,FileNotFoundError,ValueError):raise Invalid('rom') from None
                 entry=now()

@@ -12,8 +12,8 @@ def peer(t,guest,ready,out,n,cfg):
     except Exception as ex:
         out.put(dict(error=type(ex).__name__))
         traceback.print_exc()
-def start(ip,seat,d,n,cfg):
-    t=direct.Ticket(ip,30000+secrets.randbelow(13000),seat,d)
+def start(ip,seat,d,n,cfg,game='hsf2j'):
+    t=direct.Ticket(ip,30000+secrets.randbelow(13000),seat,d,game=game)
     ready=mp.Event();out=mp.Queue()
     ps=[mp.Process(target=peer,args=(t,g,ready,out,n,cfg)) for g in (False,True)]
     try:

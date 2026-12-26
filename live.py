@@ -99,7 +99,8 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
     if 'focus' in cfg:position(w.p.pid,cfg['focus'])
     if 'tile' in cfg:position(w.p.pid,True,cfg['tile'])
     e.confirm([0]*delay)
-    start=last=time.perf_counter()
+    pauses=0
+    start=last=prev_loop=time.perf_counter()
     samples.append(sample());boundary_time=start
     final=None;peer_final=None
     claims={};done=False;got=-1;sampled=-1;waits=0;lastsent=-1
@@ -111,6 +112,8 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
         while True:
             if cancelled():raise InterruptedError()
             now=time.perf_counter()
+            if now-prev_loop>.12:pauses+=1
+            prev_loop=now
             if now-last>4:raise TimeoutError('no peer progress')
             i=e.next
             if i<n and sampled!=i:
@@ -247,7 +250,10 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
     except BaseException as err:
         result_status=('desync' if isinstance(err,ValueError) and 'desync' in str(err)
                        else 'local_cancel' if isinstance(err,InterruptedError)
+                       else 'input_gap' if isinstance(err,TimeoutError) and str(err) in ('input gap','limit','8-frame cap')
                        else 'timeout' if isinstance(err,TimeoutError)
+                       else 'process_exit' if w.p.poll() is not None
+                       else 'emulator' if isinstance(err,RuntimeError)
                        else 'remote_close' if isinstance(err,(ConnectionAbortedError,ConnectionResetError))
                        else 'error')
         raise
@@ -255,7 +261,7 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
         if diagnostic is not None:
             elapsed=max(.001,time.perf_counter()-start)
             failures,drawn=struct.unpack_from('<II',w.buf,56)
-            diagnostic.update(game='hsf2j',elapsed_s=round(elapsed,3),frame=e.next,
+            diagnostic.update(game=w.game,moves=struct.unpack_from('<I',w.buf,192)[0],pauses=pauses,final_gap=e.next-1-got if got>=0 else None,elapsed_s=round(elapsed,3),frame=e.next,
                 game_fps=round(e.next/elapsed,3),delay=delay,hold=held,
                 ping_ms_p50_p95_p99=pct(pings),probes_received=len(pings),
                 jitter_sd_ms=round(statistics.pstdev(pings),3) if pings else None,

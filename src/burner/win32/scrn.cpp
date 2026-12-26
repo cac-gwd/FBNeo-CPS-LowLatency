@@ -728,6 +728,35 @@ static void RefreshWindow(bool bInitialise)
 
 static LRESULT CALLBACK ScrnProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
 {
+	// Avoid the modal system move/size loop on the online game thread.
+	static const bool online = GetEnvironmentVariableA("RB_LAB",NULL,0)!=0;
+	static bool moving=false;
+	static POINT origin;
+	static RECT window;
+	if (online) {
+		if (Msg==WM_NCLBUTTONDOWN && wParam==HTCAPTION) {
+			if (GetCursorPos(&origin) && GetWindowRect(hWnd,&window)) {
+				extern unsigned rbMoves; ++rbMoves;
+				SetCapture(hWnd);
+				moving=GetCapture()==hWnd;
+			}
+			return 0;
+		}
+		if (moving && Msg==WM_MOUSEMOVE) {
+			POINT p;
+			if (GetCursorPos(&p))
+				SetWindowPos(hWnd,NULL,window.left+p.x-origin.x,window.top+p.y-origin.y,
+					0,0,SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE);
+			return 0;
+		}
+		if (moving && (Msg==WM_LBUTTONUP || Msg==WM_CAPTURECHANGED || Msg==WM_CANCELMODE)) {
+			moving=false;
+			if(GetCapture()==hWnd) ReleaseCapture();
+			return 0;
+		}
+		if (Msg==WM_SYSCOMMAND && ((wParam&0xfff0)==SC_MOVE || (wParam&0xfff0)==SC_SIZE ||
+			(wParam&0xfff0)==SC_MAXIMIZE || (wParam&0xfff0)==SC_MOUSEMENU)) return 0;
+	}
 	switch (Msg) {
 		HANDLE_MSG(hWnd, WM_CREATE,			OnCreate);
 		HANDLE_MSG(hWnd, WM_ACTIVATEAPP,	OnActivateApp);

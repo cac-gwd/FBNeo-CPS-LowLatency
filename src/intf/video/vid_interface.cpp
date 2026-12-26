@@ -479,6 +479,8 @@ static INT32 VidDoFrame(bool bRedraw)
 	return nRet;
 }
 
+UINT8* RollbackNativeImage() { return pVidTransImage ? pVidTransImage : pVidImage; }
+
 INT32 VidFrameCallback(bool bRedraw)        // Called from blitter  (VidFrame() -> VidDoFrame() -> Blitter -> this.)
 {
 	if (bDrvOkay) {
