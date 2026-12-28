@@ -278,7 +278,7 @@ def session(t,local,guest,approve,report,cfg,n=SESSION_FRAMES,auto=False,ready=N
     if not 60<=n<=SESSION_FRAMES or guest not in (0,1):raise Invalid('options')
     # Only test harnesses on loopback may inject impairments.
     if not auto:
-        cfg={k:cfg[k] for k in ('mode','volume','hold','stats','diagnostic') if k in cfg}
+        cfg={k:cfg[k] for k in ('mode','volume','hold','stats','diagnostic','ra','view_mode') if k in cfg}
     with socket.socket(family,socket.SOCK_DGRAM) as s:
         bind(s,local,t.port,guest)
         p=Pipe(s,t,guest,live.cancelled)
@@ -292,7 +292,7 @@ def session(t,local,guest,approve,report,cfg,n=SESSION_FRAMES,auto=False,ready=N
             metrics=quality(p)
             if report('quality',metrics) is False:raise InterruptedError()
             consent(p)
-            with live.Worker(auto,cfg.get('mode'),cfg.get('volume',10),cfg.get('hold',0),game=t.game) as w:
+            with live.Worker(auto,cfg.get('mode'),cfg.get('volume',10),cfg.get('hold',0),game=t.game,display=cfg.get('view_mode')) as w:
                 try:meta=manifest(w,n,t)
                 except (KeyError,FileNotFoundError,ValueError):raise Invalid('rom') from None
                 entry=now()

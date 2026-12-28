@@ -1584,6 +1584,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int nShowCmd
 		}
 	}
 
+	extern void DisplayProbeWrite();
+	DisplayProbeWrite();
 	if (!LatencyTrace::Stop()) {
 		MessageBoxW(NULL, L"Could not save the latency CSV. Use an unused file name in a writable folder.",
 			L"FBNeo latency capture", MB_OK | MB_ICONERROR);

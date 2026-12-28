@@ -41,14 +41,16 @@ static bool started=false, done=false;
 struct Snapshot { std::vector<UINT8> data; int frame=-1; };
 static Snapshot slots[10], *slot;
 static size_t pos;
-static bool writing, bad;
+static bool writing, bad, checking;
 static unsigned count;
 static FILE *layout;
 static INT32 scan(BurnArea* a) {
     size_t end=pos+a->nLen;
-    if (end>32*1024*1024 || (writing && end>slot->data.size())) { bad=true; return 1; }
+    if (end>32*1024*1024 || ((writing || checking) && end>slot->data.size())) { bad=true; return 1; }
     if (layout) fprintf(layout,"%zu %u %s\n",pos,a->nLen,a->szName?a->szName:"?");
-    if (writing) memcpy(a->Data,slot->data.data()+pos,a->nLen);
+    if (checking) {
+        if (memcmp(a->Data,slot->data.data()+pos,a->nLen)) bad=true;
+    } else if (writing) memcpy(a->Data,slot->data.data()+pos,a->nLen);
     else {
         if (slot->data.size()<end) slot->data.resize(end);
         memcpy(slot->data.data()+pos,a->Data,a->nLen);
@@ -82,6 +84,7 @@ static bool run() {
     auto draw=pBurnDraw; auto sound=pBurnSoundOut; int pitch=nBurnPitch; static int ra=bRunAhead;
     bRunAhead=0;
     static std::vector<UINT8> image(384*224*nBurnBpp);
+    static std::vector<INT16> preview(nBurnSoundLen*2);
     static std::vector<INT16> pcm(nBurnSoundLen*2);
     const char* actions[]={"coin","start","up","down","left","right","fire 1","fire 2","fire 3","fire 4","fire 5","fire 6"};
     UINT8* buttons[24]={}; int found=0;
@@ -99,6 +102,11 @@ static bool run() {
     int rc=3;
     bool ok=io && q && a && found==24;
     static Snapshot boot;
+    static bool staged=false;
+    static unsigned stagedCrc=0;
+    static long long stagedTime=0;
+    // Test-only telemetry. No network fields and no change of scan length.
+    static const bool profile=GetEnvironmentVariableA("RB_MEASURE_STATE",NULL,0)!=0;
     if(!ok) { bRunAhead=ra; PostQuitMessage(3); return true; }
     if(!started){
     started=true;
@@ -110,6 +118,7 @@ static bool run() {
     if(layout) fclose(layout);
     layout=NULL;
     boot=slots[0];
+    if(ok && pos>=4194304) for(auto &s:slots) s.data.resize(pos);
     io[10]=nBurnCPUSpeedAdjust;
     io[11]=nBurnSoundRate;
     unsigned dips=0;
@@ -129,6 +138,7 @@ static bool run() {
         stamp[0]=qpc();
         InputMake(true);
         stamp[1]=qpc();
+        if(DisplayProbe::enabled){auto &r=DisplayProbe::current;r.input=stamp[0];r.inputEnd=stamp[1];r.audioWait=rbWait;}
         stamp[2]=rbWait; rbWait=0;
         stamp[3]=pace; pace=0;
         io[13]=0;
@@ -139,7 +149,10 @@ static bool run() {
     while(ok) {
         io[16]=rbWrites;io[17]=rbEmpty;io[18]=rbErrors;io[19]=rbHash;
         io[48]=rbMoves; io[49]=nBurnBpp;
-        io[3]=f; io[4]=checksum(slot->data.data(),pos); io[5]=pos;
+        auto hashStart=profile?qpc():0;
+        io[3]=f; io[4]=staged?stagedCrc:checksum(slot->data.data(),pos); io[5]=pos;
+        if(profile) *((long long*)(io+556))=staged?stagedTime:qpc()-hashStart;
+        staged=false;
         io[8]=nBurnSoundLen; io[9]=nBurnFPS;
         if(!SetEvent(a)) break;
         DWORD wait;
@@ -158,42 +171,111 @@ static bool run() {
         }
         if(op==5){memcpy(io+1024,image.data(),image.size());continue;}
         if(op==2){
+            if(DisplayProbe::enabled){auto &r=DisplayProbe::current;if(!r.rb0)r.rb0=qpc();r.rewind+=int(f)-int(v);}
             if(v>(unsigned)f || f-(int)v>8 || !state(v,true)) break;
             f=v; nCurrentFrame=f; continue;
         }
-        if((op!=1 && op!=6) || v>=1<<24 || f>=1000000) break;
+        if((op!=1 && op!=6 && op!=7) || v>=1<<24 || f>=1000000) break;
         for(int j=0;j<24;j++) *buttons[j]=(v>>j)&1;
         long long* metric=(long long*)(io+24);
         metric[4]=qpc();
         nCurrentFrame=++f;
-        if(op==6) {
-            if(!sound || !pVidImage || nVidImagePitch!=384*4) break;
-            pBurnSoundOut=sound; memset(sound,0,pcm.size()*2);
-            if(VidFrame()) break;
+        // 6 = paced presentation, 7 = lab rendering without pacing.
+        // 1 = historical replay. Never speculate in that path.
+        unsigned depth=op==1 ? 0 : io[540];
+        if(depth>2 || (depth && (io[541]>=1u<<24 || io[542]>=1u<<24))) break;
+        long long *timing=(long long*)(io+548);
+        io[543]=depth;
+        timing[0]=timing[1]=timing[2]=timing[3]=0;
+        if(op==6 || op==7) {
+            bool display=op==6;
+            if(display && (!sound || !pVidImage || nVidImagePitch!=384*4)) break;
+            auto out=display ? sound : pcm.data();
+            pBurnSoundOut=out; memset(out,0,pcm.size()*2);
+            // The authoritative frame always renders and produces audio.
+            if(!depth && display) {
+                if(VidFrame()) break;
+            } else {
+                nBurnPitch=384*nBurnBpp; pBurnDraw=image.data();
+                if(BurnDrvFrame()) break;
+            }
             metric[5]=qpc();
+            if(display && DisplayProbe::enabled){auto &r=DisplayProbe::current;r.jab=(v>>6)&1;r.use=metric[4];r.normalEnd=metric[5];}
             if(!state(f,false)) break;
-            io[6]=crc32(0,(UINT8*)sound,pcm.size()*2);
+            timing[0]=qpc()-metric[5];
+            io[6]=crc32(0,(UINT8*)out,pcm.size()*2);
+            auto canonical=(!depth && display) ? RollbackNativeImage() : image.data();
+            if(!canonical)break;
+            io[7]=crc32(0,canonical,image.size());
+            io[544]=io[7]; io[545]=f+depth;
+            if(depth) {
+                // Only the last speculative frame goes to the display.
+                // Do not advance f or save to any of the ten history slots.
+                auto t=qpc();
+                auto oldFlag=bBurnRunAheadFrame;
+                bBurnRunAheadFrame=1;
+                for(unsigned step=1;step<=depth;step++) {
+                    nCurrentFrame=f+step;
+                    unsigned mask=io[540+step];
+                    for(int j=0;j<24;j++) *buttons[j]=(mask>>j)&1;
+                    pBurnSoundOut=preview.data();
+                    memset(pBurnSoundOut,0,preview.size()*2);
+                    if(display && step==depth) {
+                        if(DisplayProbe::enabled)DisplayProbe::current.target=nCurrentFrame;
+                        if(VidFrame()) {ok=false;break;}
+                    } else {
+                        nBurnPitch=384*nBurnBpp; pBurnDraw=image.data();
+                        if(BurnDrvFrame()) {ok=false;break;}
+                    }
+                }
+                bBurnRunAheadFrame=oldFlag;
+                nCurrentFrame=f;
+                pBurnSoundOut=out; pBurnDraw=draw; nBurnPitch=pitch;
+                for(int j=0;j<24;j++) *buttons[j]=(v>>j)&1;
+                auto end=qpc();
+                timing[1]=end-t;
+                if(display && DisplayProbe::enabled){DisplayProbe::current.raStart=t;DisplayProbe::current.raEnd=end;}
+                if(!state(f,true) || !ok)break;
+                timing[2]=qpc()-end;
+                if(io[546]) {
+                    // Read back through the scanner without changing the saved bytes.
+                    checking=true;
+                    bool verified=state(f,false);
+                    checking=false;
+                    if(!verified){io[547]++;break;}
+                    timing[3]=qpc()-end-timing[2];
+                }
+                auto future=display ? RollbackNativeImage() : image.data();
+                if(!future)break;
+                io[544]=crc32(0,future,image.size());
+            }
+            if(!display)continue;
             if(hold){
                 memcpy(audio[f%10].data(),sound,pcm.size()*2);
                 if(f<=hold) memset(sound,0,pcm.size()*2);
                 else memcpy(sound,audio[(f-hold)%10].data(),pcm.size()*2);
             }
             io[20]=crc32(0,(UINT8*)sound,pcm.size()*2);
-            // Both prediction and replay hash the native image, before
-            // the CPS3 RGB555 to D3D11 presentation conversion.
-            UINT8 *native=RollbackNativeImage();
-            if(!native)break;
-            io[7]=crc32(0,native,image.size());
             metric[6]=qpc();
+            if(DisplayProbe::enabled) DisplayProbe::current.ready=metric[6];
             rbPresentQpc=0;
             if(VidPaint(0)) {io[14]++; break;}
             metric[7]=qpc();
             metric[8]=rbPresentQpc;
+            if(DisplayProbe::enabled)DisplayProbe::end(f,depth);
             // A one-shot phase correction on the NEXT deadline, before polling.
             if(nPaceNext && io[21] && io[21]<=4000)
                 nPaceNext+=qpcPaceFreq.QuadPart*io[21]/1000000;
             io[21]=0;
             io[15]++;
+            // Full snapshot is immutable until the next command. Finish this
+            // checksum before the next paced wait and physical input poll.
+            if(pos>=4194304){
+                auto t=profile?qpc():0;
+                stagedCrc=checksum(slot->data.data(),pos);
+                if(profile) stagedTime=qpc()-t;
+                staged=true;
+            }
             return true;
         }
         nBurnPitch=384*nBurnBpp; pBurnDraw=io[2]?NULL:image.data();
@@ -202,6 +284,7 @@ static bool run() {
         if(hold) memcpy(audio[f%10].data(),pcm.data(),pcm.size()*2);
         io[6]=crc32(0,(UINT8*)pcm.data(),pcm.size()*2);
         io[7]=pBurnDraw?crc32(0,image.data(),image.size()):0;
+        if(DisplayProbe::enabled && DisplayProbe::current.rb0) DisplayProbe::current.rb1=qpc();
     }
     pBurnDraw=draw; pBurnSoundOut=sound; nBurnPitch=pitch; bRunAhead=ra;
     if(io) UnmapViewOfFile(io);

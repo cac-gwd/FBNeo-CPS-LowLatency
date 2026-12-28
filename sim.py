@@ -4,6 +4,9 @@ from collections import Counter
 import heapq,random,statistics
 import procstats as psutil
 def source(mode,i,side,buf):
+    if mode=='pressure':
+        from pressure import exercise
+        return exercise(i,side)
     if mode=='contact':
         from contact import script
         return (script(i,2243)>>(12*side))&4095
@@ -59,3 +62,21 @@ def position(pid,front,tile=None):
             else:user.SetWindowPos(hwnd,0 if front else 1,0,0,0,0,0x4013)
         return True
     user.EnumWindows(visit,0)
+
+def hide_bot(pid):
+    # Restrict to the top-level windows of this fresh, muted worker.
+    import ctypes.wintypes as wt
+    user=c.windll.user32
+    user.IsWindowVisible.argtypes=[wt.HWND]
+    user.ShowWindow.argtypes=[wt.HWND,c.c_int]
+    remaining=[]
+    @c.WINFUNCTYPE(wt.BOOL,wt.HWND,wt.LPARAM)
+    def visit(hwnd,data):
+        p=wt.DWORD()
+        user.GetWindowThreadProcessId(wt.HWND(hwnd),c.byref(p))
+        if p.value==pid and user.IsWindowVisible(hwnd):
+            user.ShowWindow(hwnd,0)
+            if user.IsWindowVisible(hwnd):remaining.append(hwnd)
+        return True
+    user.EnumWindows(visit,0)
+    if remaining:raise RuntimeError('bot window still visible')

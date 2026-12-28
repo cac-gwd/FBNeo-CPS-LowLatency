@@ -23,9 +23,14 @@ def crc(s):
     import zlib
     return zlib.crc32(struct.pack('!III',*s))
 def case(w,role,sock,bar,key,config):
-    rtt,delay,loss,jitter,n=config
+    rtt,delay,loss,jitter,n,*depths=config
     if w.cmd(4)!=w.initial:raise ValueError('reset')
-    e=Engine(w,role)
+    extra={}
+    if depths:
+        from check_ra import Trial,configure,compare,digest as full_digest
+        configure(w,depths[role],True)
+        e=Trial(w,role)
+    else:e=Engine(w,role)
     rng=random.Random(4567+role)
     pending=[];recent=deque([0]*12,maxlen=12);claims={};drops=0;stalls=0
     start=time.perf_counter()
@@ -76,7 +81,12 @@ def case(w,role,sock,bar,key,config):
     # Digest every confirmed frame, including the trailing inputs.
     digest=hashlib.sha256()
     for i in range(n):digest.update(struct.pack('!III',*e.history[i]))
-    return dict(role=role,config=config,confirmed=n,digest=digest.hexdigest(),lost=drops,stalls=stalls,
+    if depths:
+        extra=compare(e.images,e.history,depths[role])
+        extra['ref']=full_digest([(*e.history[i],e.inputs[i]) for i in range(n)])
+        if n==4300 and delay==0:
+            assert extra['ref']==json.loads((ROOT/'scratch/oracle-hsf2j.json').read_text())['ref']
+    return dict(**extra,role=role,config=config,confirmed=n,digest=digest.hexdigest(),lost=drops,stalls=stalls,
         cpu_core_pct=round(100*(cpu()-before)/elapsed,2),rss_mib=round(proc.memory_info().rss/1048576,2),
         elapsed=round(elapsed,2),**e.stats())
 def peer(role,sock,bar,key,cases,results):

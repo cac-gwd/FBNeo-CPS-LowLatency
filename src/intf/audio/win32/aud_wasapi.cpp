@@ -359,7 +359,7 @@ static int WasapiOpenStream()
     char flag[2] = {};
     quietTest = GetEnvironmentVariableA("FBNEO_CPS2_QUIET", flag, 2) == 1 && flag[0] == '1' &&
         (GetEnvironmentVariableA("FBNEO_CPS2_TEST_PLAN", NULL, 0) || GetEnvironmentVariableA("FBNEO_HSF2_TEST_PLAN", NULL, 0));
-    rbActive=GetEnvironmentVariableA("RB_LAB",NULL,0)!=0;
+    rbActive=GetEnvironmentVariableA("RB_LAB",NULL,0)!=0 || GetEnvironmentVariableA("RA_DISPLAY_TRACE",NULL,0)!=0;
     char level[8]={};
     DWORD len=GetEnvironmentVariableA("RB_VOLUME",level,sizeof(level));
     if(rbActive && len && len<sizeof(level)){

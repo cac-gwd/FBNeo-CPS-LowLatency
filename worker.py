@@ -65,10 +65,12 @@ def migrate(old,root=ROOT):
     """Read only whitelisted fields. Never overwrite existing settings."""
     cfg=root/'scratch/offline/config'
     cfg.mkdir(parents=True,exist_ok=True)
-    prev=old/'scratch/offline/config/games/hsf2j.ini'
     keys=0
-    if not (cfg/'games/hsf2j.ini').exists() and prev.is_file():
-        keys=import_buttons(cfg.parent,None,profile=prev)
+    for g in catalog.GAMES:
+        filename=g+'.ini'
+        prev=old/'scratch/offline/config/games'/filename
+        if not (cfg/'games'/filename).exists() and prev.is_file():
+            keys+=import_buttons(cfg.parent,None,game=g,profile=prev)
     placement=window_settings(old)
     saved=False
     if placement and not (cfg/'fbneo64.ini').exists():
@@ -77,7 +79,7 @@ def migrate(old,root=ROOT):
     return keys,saved
 
 class Worker:
- def __init__(self,auto=True,mode=None,volume=None,hold=0,game=None):
+ def __init__(self,auto=True,mode=None,volume=None,hold=0,game=None,display=None,hidden=False):
     key=secrets.token_hex(16)
     d=self.d=ROOT/'scratch'/key
     (d/'config').mkdir(parents=True)
@@ -87,6 +89,11 @@ class Worker:
     if catalog.missing(rom,self.game):raise ValueError('rom')
     ini=(ROOT/'cps-low-latency/fbneo64.ini').read_text().replace('roms/',('../../roms/' if rom==(ROOT/'roms').resolve() else rom.as_posix()+'/'))
     ini+=window_settings(ROOT)
+    full=False
+    if display:
+        from display_mode import setup
+        full,extra=setup(display)
+        ini+=extra
     (d/'config/fbneo64.ini').write_text(ini+'\nbAutoPause 0\n'+ ('nAudVolume 200\n' if auto else ''),encoding='utf8')
     mode=mode or ("auto" if auto else "stick")
     if mode=="stick" or mode.startswith("pad"):
@@ -101,10 +108,17 @@ class Worker:
     env.pop("RB_VOLUME",None)
     if volume is not None:
         env.update(RB_VOLUME=str(int(volume)),FBNEO_TEST_AUDIO_CHECK="1")
+    env.pop("RB_MEASURE_STATE",None)
+    if os.environ.get("RB_MEASURE_STATE")=="1":env["RB_MEASURE_STATE"]="1"
     env["RB_HOLD"]=str(int(hold))
     self.buf=mmap.mmap(-1,4096+384*224*4,tagname=key)
     self.q,self.a=(K.CreateEventW(None,0,0,key+i) for i in 'QA')
-    self.p=subprocess.Popen([d/'fbneo64.exe',self.game,'-w'],cwd=d,env=env)
+    env.pop('RA_HIDE_BOT',None)
+    if hidden and volume==0:env['RA_HIDE_BOT']='1'
+    if display and 'dir' in display:
+        env.update(RA_DISPLAY_TRACE='1',FBNEO_D3D11_ALLOW_TEARING='0')
+        Path(display['dir'],'worker.txt').write_text(key)
+    self.p=subprocess.Popen([d/'fbneo64.exe',self.game]+([] if full else ['-w']),cwd=d,env=env)
     try:
         self.initial=self.read()
         if volume is not None:

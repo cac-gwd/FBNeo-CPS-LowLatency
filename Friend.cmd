@@ -3,6 +3,7 @@ setlocal
 cd /d "%~dp0"
 set "PATH=%SystemRoot%\System32;%SystemRoot%"
 set "RB_ROM_DIR=%~dp0roms"
+
 set "RB_P1_PROFILE="
 set "RB_LAB="
 set "RB_VOLUME="
@@ -10,7 +11,11 @@ set "FBNEO_CPS2_TEST_PLAN="
 set "FBNEO_CPS2_QUIET="
 set "FBNEO_TEST_AUDIO_CHECK="
 set "RB_CHECK_LAUNCH="
-".\runtime\python.exe" -I -B -X utf8 lobby.py
+set "RB_MEASURE_STATE="
+set "RA_DISPLAY_TRACE="
+set "RA_HIDE_BOT="
+set "RB_GAME="
+".\runtime\python.exe" -I -B -X utf8 front.py
 if errorlevel 1 (
   echo Launch failed. See README.md / README-ja.md and check the Microsoft VC++ x64 runtime.
   pause

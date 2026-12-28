@@ -2897,6 +2897,10 @@ static int d3d11CreateSwapChain()
 	return d3d11CreateRenderTarget();
 }
 
+extern bool DisplayProbeActive();
+extern char *DisplayProbeConfig();
+extern void DisplayProbeSubmit();
+extern void DisplayProbeResult(long long,long long,int,unsigned,unsigned,long long,bool);
 static void d3d11TraceOutput()
 {
 	int display = 0;
@@ -2922,7 +2926,12 @@ static void d3d11TraceOutput()
 	}
 	BOOL exclusive = FALSE;
 	const bool fullscreenKnown = SUCCEEDED(pSwapChain->GetFullscreenState(&exclusive, NULL));
-	const int flags = (coversMonitor ? 1 : 0) | (exclusive ? 2 : 0) | (fullscreenKnown ? 4 : 0);
+	if(DisplayProbeActive()){
+        RECT v={};GetWindowRect(hD3D11View,&v);
+        snprintf(DisplayProbeConfig(),512,"monitor=%d refresh=%lu covers=%d exclusive=%d latency=%u swap=%u buffers=%u swapflags=%u fullscreen=%d width=%u height=%u viewX=%ld viewY=%ld gameX=%ld gameY=%ld gameW=%ld gameH=%ld bilinear=%d warp=%d",
+            display,refresh,int(coversMonitor),fullscreenKnown?int(exclusive):-1,latency,unsigned(nSwapEffect),nSwapBufferCount,nSwapChainFlags,int(nVidFullscreen),nSwapChainWidth,nSwapChainHeight,v.left,v.top,Dest.left,Dest.top,Dest.right-Dest.left,Dest.bottom-Dest.top,int(bVidDX9Bilinear),int(bWarpDevice));
+    }
+    const int flags = (coversMonitor ? 1 : 0) | (exclusive ? 2 : 0) | (fullscreenKnown ? 4 : 0);
 	LatencyTrace::Mark(LatencyTrace::Event::D3d11Output, display, refresh, latency);
 	LatencyTrace::Mark(LatencyTrace::Event::D3d11Surface, nSwapChainWidth, nSwapChainHeight, flags);
 	bOutputTracePending = false;
@@ -3922,6 +3931,7 @@ static int d3d11Paint(int bValidate)
 		d3d11UploadImage();
 	}
 
+	if(DisplayProbeActive())DisplayProbeSubmit();
 	if (d3d11Render()) {
 		bInPaint = false;
 		return 1;
@@ -3933,16 +3943,31 @@ static int d3d11Paint(int bValidate)
 	const bool bAllowTearing = bVidVRR || (!nVidFullscreen && !bVidVSync);
 	UINT nPresentFlags = (nSyncInterval == 0 && bAllowTearing && (nSwapChainFlags & FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING)) ? FBNEO_DXGI_PRESENT_ALLOW_TEARING : 0;
 	LatencyTrace::Mark(LatencyTrace::Event::DxgiConfig, nSwapEffect, nSwapBufferCount, nSwapChainFlags);
-	HRESULT hr = LatencyTrace::Present(LatencyTrace::Output::Dxgi, nSyncInterval, nPresentFlags,
+	static unsigned probes=0;
+    if(DisplayProbeActive() && (++probes==1 || probes==120 || probes==2200))d3d11TraceOutput();
+    HRESULT hr = LatencyTrace::Present(LatencyTrace::Output::Dxgi, nSyncInterval, nPresentFlags,
 		[&]() {
             static const bool rbTimed=GetEnvironmentVariableA("RB_LAB",NULL,0)!=0;
-            if(rbTimed) {
+            if(rbTimed || DisplayProbeActive()) {
                 extern long long rbPresentQpc;
                 LARGE_INTEGER now;
                 QueryPerformanceCounter(&now);
                 rbPresentQpc=now.QuadPart;
             }
-            return pSwapChain->Present(nSyncInterval, nPresentFlags);
+            HRESULT result=pSwapChain->Present(nSyncInterval, nPresentFlags);
+            if(DisplayProbeActive()){
+                extern long long rbPresentQpc;
+                LARGE_INTEGER end;QueryPerformanceCounter(&end);
+                UINT count=0; DXGI_FRAME_STATISTICS stats={};
+                if(FAILED(pSwapChain->GetLastPresentCount(&count))) count=0;
+                if(FAILED(pSwapChain->GetFrameStatistics(&stats))) stats={};
+                if(probes==1 || probes==120 || probes==2200){
+                    char *cfg=DisplayProbeConfig();size_t len=strlen(cfg);
+                    snprintf(cfg+len,512-len," syncInterval=%u presentFlags=%u",nSyncInterval,nPresentFlags);
+                }
+                DisplayProbeResult(rbPresentQpc,end.QuadPart,int(result),count,stats.PresentCount,stats.SyncQPCTime.QuadPart,GetForegroundWindow()==hVidWnd);
+            }
+            return result;
         });
 
 	bInPaint = false;

@@ -4,12 +4,12 @@ import math
 import re
 
 _COUNTS = set("""
-protocol seat hold delay frame fps rollbacks maximum checks rtt jitter empty errors
+protocol seat ra hold delay frame fps rollbacks maximum checks rtt jitter empty errors
 waits elapsed_s game_fps probes_received jitter_sd_ms packet_gap_pct input_packets
 mean_depth corrections wait_frames wait_ms skipped present_failures audio_empty
-audio_errors write_gaps pauses moves final_gap
+audio_errors write_gaps pauses moves final_gap display_max_ms render_n render_max_ms deadline_over video_checked video_diff confirmed
 """.split())
-_TRIPLES = ('ping_ms_p50_p95_p99', 'lead_estimate_frames', 'interval_ms',
+_TRIPLES = ('display_interval_ms','render_ms','ping_ms_p50_p95_p99', 'lead_estimate_frames', 'interval_ms',
             'local_input_ms', 'local_present_ms')
 _STATES = set("""
 starting connecting finished ok interrupted port family address expired invite
@@ -40,7 +40,7 @@ def _metrics(src, fields, triples=(), histogram=None):
 def summary(src):
     src = src.copy()
     out = _metrics(src, _COUNTS, _TRIPLES, 'depth_counts')
-    for k in ('desync', 'disconnected', 'guest'):
+    for k in ('desync', 'disconnected', 'guest', 'borderless'):
         if type(src.get(k)) is bool:
             out[k] = src[k]
     for k, allowed in [('family', (4, 6, 'IPv4', 'IPv6')), ('game', games.GAMES),
@@ -58,8 +58,15 @@ def summary(src):
         for p in src['peers'][:2]:
             if type(p) is not dict:
                 continue
-            row = _metrics(p, ('role','frames','fps','checks','rollbacks','maximum','waits'),
+            row = _metrics(p, ('role','ra','frames','fps','checks','rollbacks','maximum','waits'),
                            ('interval','pings'), 'depth')
+            if type(p.get('cadence')) is dict:
+                m=p['cadence']
+                row['cadence']=_metrics(m,('presented','max_ms','above25','above40','checks',
+                    'frames','settled_above25','settled_max_ms','deepest','rb5plus','corrections','wait_ms','empty','ra'),('interval_ms',))
+                row['cadence'].update(_metrics(m,_COUNTS, _TRIPLES,'depth_counts'))
+                if type(m.get('hidden')) is bool:row['cadence']['hidden']=m['hidden']
+                if type(m.get('reason')) is str and m.get('reason') in _REASONS:row['cadence']['reason']=m['reason']
             if type(p.get('audio')) is dict:
                 row['audio'] = _metrics(p['audio'], ('predicted','submitted','preconvert',
                                                     'writes','write_gaps','empty','errors'))

@@ -20,14 +20,15 @@ def row(d):
     if type(d['desync']) is not bool or d['reason'] not in _REASONS:
         raise ValueError()
     r = dict(game=d['game'],protocol=d['protocol'],match_id=d['match_id'], role='guest' if d['guest'] else 'host', end=d['reason'], desync=int(d['desync']))
-    for key in ('moves','pauses','final_gap','seat','family','delay','hold','frame','elapsed_s','game_fps','checks','jitter_sd_ms',
+    r['borderless']=int(d['borderless']) if type(d.get('borderless')) is bool else ''
+    for key in ('ra','display_max_ms','render_n','render_max_ms','deadline_over','video_checked','video_diff','confirmed','moves','pauses','final_gap','seat','family','delay','hold','frame','elapsed_s','game_fps','checks','jitter_sd_ms',
                 'packet_gap_pct','rollbacks','mean_depth','maximum','wait_frames','wait_ms',
                 'skipped','present_failures','audio_empty','audio_errors','write_gaps'):
         r[key] = number(d[key]) if d.get(key) is not None else ''
     if not r['frame'] or not r['elapsed_s'] or r['elapsed_s']<=0:
         raise ValueError()
     r['rollbacks_per_min'] = round(60*number(d['rollbacks'])/r['elapsed_s'], 2)
-    for k in ('ping_ms_p50_p95_p99','interval_ms','local_input_ms','local_present_ms','lead_estimate_frames'):
+    for k in ('display_interval_ms','render_ms','ping_ms_p50_p95_p99','interval_ms','local_input_ms','local_present_ms','lead_estimate_frames'):
         t=d.get(k,[])
         if type(t) is not list or len(t) not in (0,3):
             raise ValueError()

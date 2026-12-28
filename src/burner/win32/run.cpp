@@ -629,6 +629,15 @@ public:
 		}
 		if (!stop) return;
 		frame++;
+		static const bool camera=GetEnvironmentVariableA("RA_CAMERA_HANDOFF",NULL,0)!=0;
+		if(camera && frame>2040){
+            // Local 1P may share physical buttons with default 2P mappings.
+            // Keep the live 1P and leave the sparring partner neutral.
+            BurnInputInfo bi={};
+            for(unsigned i=0;!BurnDrvGetInputInfo(&bi,i);i++)
+                if(bi.nType==BIT_DIGITAL && bi.pVal && bi.szInfo && !strncmp(bi.szInfo,"p2 ",3))*bi.pVal=0;
+            return;
+        }
 		const unsigned mask = next < steps.size() && steps[next].frame == frame ? steps[next++].mask : 0;
 		restoreAfterFrame = anchor[0] && (mask & 0x80000000u);
 		const char* names[] = {"p1 coin", "p1 start", "p2 coin", "p2 start", "p1 fire 1", "p1 down",
@@ -661,6 +670,7 @@ public:
 	bool Active() const { return stop != 0; }
 };
 
+#include "display_probe.inc"
 #include "rollback_lab.inc"
 // With or without sound, run one frame.
 // If bDraw is true, it's the last frame before we are up to date, and so we should draw the screen
@@ -675,6 +685,7 @@ int RunFrame(int bDraw, int bPause)
 
 	if (bShowFPS) DisplayFPSCheckState();
 
+	if(DisplayProbe::enabled) DisplayProbe::begin();
 	if (bPrevDraw && !bPause) {
 		if (enabled) BeginPaint();
 		const Tick paceStart = enabled && RunPaceActive() ? Clock() : 0;
@@ -688,6 +699,7 @@ int RunFrame(int bDraw, int bPause)
 		if (enabled) EndPaint();
 	}
 
+	if(DisplayProbe::enabled) DisplayProbe::current.pace1=DisplayProbe::now();
 	flippy++;
 	if (nSlowMo) { // SlowMo T.A.
 		if (nSlowMo == 1) {	if ((flippy % 4) == 0) return 0; } // 75% speed
@@ -744,9 +756,11 @@ int RunFrame(int bDraw, int bPause)
 					return 0;
 				}
 			} else {
+				if(DisplayProbe::enabled){DisplayProbe::current.audioWait=rbWait;rbWait=0;DisplayProbe::current.input=DisplayProbe::now();}
 				Mark(Event::InputStart);
 				GetInput(true);					// Update inputs
 				Mark(Event::InputEnd);
+				if(DisplayProbe::enabled)DisplayProbe::current.inputEnd=DisplayProbe::now();
 			}
 		}
 
@@ -755,6 +769,7 @@ int RunFrame(int bDraw, int bPause)
 			FBA_LuaReadJoypad();
 		}
 		cps2FrameTest.Input();
+		if(DisplayProbe::enabled){DisplayProbe::current.jab=DisplayProbe::jab();DisplayProbe::current.use=DisplayProbe::now();}
 
 		if (nReplayStatus == 1) {
 			RecordInput();						// Write input to file
@@ -788,7 +803,9 @@ int RunFrame(int bDraw, int bPause)
 			} else {
 				pBurnDraw = (BurnDrvGetFlags() & BDF_RUNAHEAD_DRAWSYNC) ? pVidImage : NULL;
 				BurnDrvFrame();
+				if(DisplayProbe::enabled)DisplayProbe::current.normalEnd=DisplayProbe::now();
 				StateRunAheadSave();
+				if(DisplayProbe::enabled)DisplayProbe::current.raStart=DisplayProbe::now();
 				INT16 *pBurnSoundOut_temp = pBurnSoundOut;
 				static std::vector<INT16> sf3Audio;
                 if (ExtraRunAhead(hardware) && pBurnSoundOut && nBurnSoundLen > 0) {
@@ -803,6 +820,7 @@ int RunFrame(int bDraw, int bPause)
 				}
 				nCurrentFrame++;
 				Mark(Event::VideoFrameStart);
+				if(DisplayProbe::enabled)DisplayProbe::current.target=nCurrentFrame;
 				const int videoResult = VidFrame();
 				Mark(Event::VideoFrameEnd, videoResult);
 				traceOutcome = videoResult || !pVidImage ? FrameOutcome::VideoFailed : FrameOutcome::Ready;
@@ -813,7 +831,9 @@ int RunFrame(int bDraw, int bPause)
 
 				bBurnRunAheadFrame = 0;
 				nCurrentFrame -= prediction;
+				if(DisplayProbe::enabled)DisplayProbe::current.raEnd=DisplayProbe::now();
 				StateRunAheadLoad();
+				if(DisplayProbe::enabled)DisplayProbe::current.ready=DisplayProbe::now();
 				pBurnSoundOut = pBurnSoundOut_temp; // restore pointer, for wav & avi writer
 			}
 		} else {								// frame skipping / ffwd-frame (without avi writing)
@@ -857,6 +877,7 @@ int RunFrame(int bDraw, int bPause)
             }
 			EndFrame(traceOutcome, sameFrame);
 		}
+		if(DisplayProbe::enabled) DisplayProbe::end(nCurrentFrame,bDraw ? cps2RunAhead : -1);
 		cps2FrameTest.CompleteFrame();
 	}
 
@@ -1225,10 +1246,11 @@ int RunMessageLoop()
 
 		RunInit();
 
-		ShowWindow(hScrnWnd, nAppShowCmd);												// Show the screen window
+		const bool hiddenPeer=RollLab::enabled && GetEnvironmentVariableA("RA_HIDE_BOT",NULL,0)!=0;
+        ShowWindow(hScrnWnd,hiddenPeer ? SW_HIDE : nAppShowCmd);												// Show the screen window
 		nAppShowCmd = SW_NORMAL;
 
-		SetForegroundWindow(hScrnWnd);
+		if(!hiddenPeer)SetForegroundWindow(hScrnWnd);
 
 		GameInpCheckLeftAlt();
 		GameInpCheckMouse();															// Hide the cursor

@@ -1,4 +1,4 @@
-# v0.3.0-alpha.2 • distribution inventory
+# v0.3.0-alpha.3 RC • distribution inventory
 
 Independent, noncommercial FBNeo derivative. No endorsement by FBNeo, Microsoft, GGPO or the game publisher. The versioned sources.lock gives the exact URLs, archive paths and SHA-256 values. Preserve all component notices. No umbrella license overrides component terms.
 

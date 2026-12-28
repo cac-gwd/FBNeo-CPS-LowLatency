@@ -5,7 +5,9 @@ import direct as net,live
 import games
 from worker import window_settings,import_buttons,migrate
 from diagnostics import summary
-from lobby import MODES, JA, EN
+MODES=['stick','keyboard']+['pad'+str(i) for i in range(1,9)]
+JA=['通常のアケコン','キーボード']+[f'パッド {i}' for i in range(1,9)]
+EN=['Saved stick','Keyboard']+[f'Pad {i}' for i in range(1,9)]
 ROOT=Path(__file__).resolve().parent
 ERR={
  'port':('ポートは1024～65535で指定してください','Port must be 1024–65535'),
@@ -60,7 +62,7 @@ def main():
     if lib.is_dir():handle=os.add_dll_directory(str(lib))
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
-    root=tk.Tk();root.title('CPS Rollback   •   CPS 17   /   Direct UDP 5')
+    root=tk.Tk();root.title('CPS Rollback   •   CPS 17   /   Direct UDP 5   /   alpha.3 RC')
     wrap=ttk.Frame(root,padding=12);wrap.pack(fill='both',expand=True)
     lang=tk.IntVar(value=0)
     def tr(j,e):return e if lang.get() else j
@@ -89,7 +91,9 @@ def main():
     picker.grid(row=0,column=0,columnspan=3,padx=4,sticky='ew')
     picker.current(ids.index(previous))
     def game():return games.allowed(ids[picker.current()])
+    from video_options import Options
     def remember(event=None):
+        video.refresh()
         nonlocal pending
         if event:
             pending=None
@@ -117,12 +121,6 @@ def main():
         msg=tr(*ERR.get(kind,ERR['unknown']))
         if kind=='rom':msg+='  '+' + '.join(games.archives(game()))
         note.set(msg)
-    def local():
-        if busy:return
-        bindings()
-        os.environ['RB_GAME']=game()
-        os.environ['RB_ROM_DIR']=rom.get()
-        subprocess.Popen([sys.executable,'-B','-X','utf8',str(ROOT/'lobby.py'),'--local'],cwd=ROOT)
     def romdir():
         folder=Path(rom.get()).resolve()
         try:absent=games.missing_parts(folder,game())
@@ -169,7 +167,9 @@ def main():
         else:note.set(tr('接続先を確認してから対戦を開始してください。','Verify the endpoint before starting.'))
     button(wrap,1,0,'オフライン・F5ボタン設定','Offline / F5 buttons',offline)
     button(wrap,1,1,'オンライン対戦','Online',lambda:settings(False))
-    button(wrap,1,2,'ローカル対戦検証','Local tests',local)
+    button(wrap,1,2,'対戦手順','Quick guide',lambda:messagebox.showinfo('Friend',tr(
+        '① ROMを選び、初回はオフラインでF5の1Pを設定して終了。\n② 双方で自分の接続元を確認。ホストが招待を作成し、ゲストが貼り付けます。\n③ 双方で通信確認を押し、ホストが承認。終了後に匿名診断を保存。\n詳細は README-ja.md をご覧ください。',
+        'Select ROMs, set P1 offline with F5 and exit. Check local addresses. Host copies the private invite, guest pastes it. Both select Test & play. Host approves. Save diagnostics after play. See README.md.')))
     button(wrap,1,3,'設定','Settings',lambda:settings(True))
     m=mainpane
     place(ttk.Radiobutton(m,variable=guest,value=0,command=lambda:role()),0,0,'ホスト','Host')
@@ -208,11 +208,13 @@ def main():
     go=button(m,11,0,'通信確認 → 対戦開始','Test & play',lambda:start(),2)
     button(m,11,2,'切断・キャンセル','Disconnect / cancel',stop.set,2)
     button(m,12,0,'旧版の設定を引き継ぐ（旧 Friend.cmd を選択）','Import settings from previous Friend.cmd',transfer,4)
+    video=Options(m,13,game,lambda:not lang.get())
     peer_fields=[v for v in m.winfo_children() if int(v.grid_info()['row'])<7 or int(v.grid_info()['row'])==11]
     qline=tk.StringVar()
     ttk.Label(wrap,textvariable=qline,wraplength=660).grid(row=3,column=0,columnspan=4,pady=5)
     ttk.Label(wrap,textvariable=note,wraplength=660).grid(row=4,column=0,columnspan=4,pady=5)
     def refresh():
+        video.refresh()
         idx=picker.current()
         flags={'internet':tr('実戦済・旧版','WAN (prior)'), 'local':tr('仮対応・ローカル確認','Trial / local'), 'experimental':tr('実験的','Experimental'), 'blocked':tr('使用不可','Blocked'),'untested':tr('未検証','Untested')}
         picker.configure(values=[f"{tr(games.GAMES[g]['Title'],games.EN[g])}  [{g}]  {flags[games.STATUS[g]]}" for g in ids])
@@ -288,16 +290,17 @@ def main():
             t=pending.check();addr=check(t);g=guest.get()
             os.environ['RB_ROM_DIR']=str(romdir())
             bindings()
-            config=dict(mode=MODES[mine.current()],volume=int(volume.get()),stats=stats.current(),hold=hold.current(),diagnostic=diag)
+            ra,view=video.value()
+            config=dict(ra=ra,view_mode=view,mode=MODES[mine.current()],volume=int(volume.get()),stats=stats.current(),hold=hold.current(),diagnostic=diag)
             if not messagebox.askokcancel('UDP',tr('接続先と役割を確認してください','Confirm endpoint and role')+
                 f'\n{picker.get()}\nIPv{family.get()[-1]}   {t.ip}   UDP {t.port}\n'+('Guest' if g else 'Host')+f'   {seat.get()}   {t.delay}F\nBind   {addr}'):return
         except net.Invalid as e:notify(str(e));return
         pending=None;busy=True;go.configure(state='disabled')
         lockable=[w for w in m.winfo_children() if 0<=int(w.grid_info()['row'])<=9 and not isinstance(w,ttk.Label)]
-        lockable.append(picker)
+        lockable.extend((picker,video.pick,video.check,video.display))
         for w in lockable:w.state(['disabled'])
         stop.clear();qline.set('')
-        diag.clear();diag.update(game=t.game,protocol=5,seat=seat.current()+1,family=family.get(),guest=bool(g),hold=config['hold'],delay=t.delay,state='connecting')
+        diag.clear();diag.update(ra=ra,borderless=view['case']=='D',game=t.game,protocol=5,seat=seat.current()+1,family=family.get(),guest=bool(g),hold=config['hold'],delay=t.delay,state='connecting')
         note.set(tr('接続待ち・60秒','Waiting for peer (60 s)'))
         def approve(ip):
             response=queue.Queue(1);events.put(('approval',ip,response))
@@ -382,6 +385,7 @@ def main():
         guest.set(1);role();read();lang.set(1);refresh();root.update()
         assert target()==('::1',38720) and seat.current()==0 and not busy
         assert pending and pending.delay==0 and game()=='ssf2xj' and mine.current()==0
+        assert video.current=='ssf2xj' and video.value()[0]<=2
         clip[0]='file:///not-an-invite';read();assert not pending and not busy
         root.destroy();print('Direct GUI OK')
     else:root.mainloop()

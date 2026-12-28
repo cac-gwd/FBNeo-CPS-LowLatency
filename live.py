@@ -2,7 +2,7 @@
 from net import *
 import ipaddress
 from channel import Channel,clock,HZ
-import csv
+import csv,experiment
 from sim import source,Link,position,Counter,statistics
 def status(message):
     print(message,flush=True)
@@ -59,10 +59,24 @@ class Live(Engine):
     other=queue(2,i,0)
     mask=(v<<(12*self.role))|(other<<(12*(1-self.role)))
     self.inputs[self.next]=mask
-    s=self.w.cmd(6,mask)
+    started=struct.unpack_from('<q',self.w.buf,96)[0]
+    s,image=experiment.preview(self.w,7 if self.hidden else 6,mask,self.role,self.pending)
+    self.images.append(image)
+    if not self.hidden:
+        stamp=struct.unpack_from('<q',self.w.buf,160)[0]
+        if self.last_present and stamp>self.last_present:
+            self.gaps.append((stamp-self.last_present)*1000/HZ)
+        self.last_present=stamp
+    if self.metrics is not None:
+        _,_,_,_,use,draw,_,done,present=struct.unpack_from('<9q',self.w.buf,96)
+        check_time=struct.unpack_from("<q",self.w.buf,556*4)[0]
+        save,future,restore,verify=struct.unpack_from('<4q',self.w.buf,548*4)
+        self.metrics.append(tuple(v*1000/HZ for v in (draw-use,save,future,restore,verify,check_time,present-started,done-started)))
     if s[0]!=i+1:raise RuntimeError('frame clock')
     inp0,inp1,aw,pw,use,draw,paint,done=struct.unpack_from('<8q',self.w.buf,96)
     self.channel.use(i,use/HZ)
+    if self.hidden:inp0=inp1=use;aw=pw=paint=done=0
+    elif done>started>0:self.render_times.append((done-started)*1000/HZ)
     for label,t in [('poll',inp1-inp0),('audio_wait',aw),('pace',pw),('driver_video',draw-use),('paint',done-paint)]:
         self.channel.mark(label+'_ms',t*1000/HZ)
     self.channel.logevent(i,'local_use',use/HZ)
@@ -77,6 +91,22 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
     diagnostic=cfg.get("diagnostic")
     e=Live(w,role)
     e.channel=ch
+    e.hidden=bool(cfg.get('hidden_bot'))
+    if e.hidden and (auto or not ch.local or cfg.get('focus') is not False or cfg.get('volume')!=0 or
+                     cfg.get('mode') not in ('auto','none','idle','low','guard','walk','jump','jab','fire','mix','pressure')):
+        raise ValueError('only a muted loopback bot may run without presentation')
+    # One bounded array of QPC durations for end-of-session diagnostics.
+    from array import array
+    e.render_times=array('d')
+    e.last_present=0
+    e.gaps=[]
+    depth=cfg.get('ra',0)
+    experiment.configure(w,depth,auto and cfg.get('verify_ra',False))
+    e.pending=()
+    e.images=[]
+    study=bool(ch.local and cfg.get('study'))
+    observations=[]
+    e.metrics=[] if (auto or study) and not e.hidden else None
     lead=deque(maxlen=48);corrections=0;adjust_at=-1;defer=0
     waiting=set();frame_max=[];prev_count=0;max_gap=0
     controller=psutil.Process()
@@ -96,12 +126,49 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
         return [round(time.perf_counter()-start,3),round(t.user+t.system,3),round(proc.memory_info().rss/1048576,2)]
     samples=[];ticks=[];work=[];pings=ch.ping;ping_at=0;waittime=0;stall=False;last_rb=0;prev_roll=0
     sound_misses=0;prevwrites=0
-    if 'focus' in cfg:position(w.p.pid,cfg['focus'])
+    if e.hidden:
+        from sim import hide_bot
+        hide_bot(w.p.pid)
+    elif 'focus' in cfg:position(w.p.pid,cfg['focus'])
     if 'tile' in cfg:position(w.p.pid,True,cfg['tile'])
+    view_check={}
+    if study and cfg.get('view_mode') and not e.hidden:
+        from surface import check
+        view_check=check(w.p.pid,cfg['view_mode'])
     e.confirm([0]*delay)
     pauses=0
     start=last=prev_loop=time.perf_counter()
     samples.append(sample());boundary_time=start
+    # Same nominal cadence as RunPacePresent. Keep localhost simulation and
+    # GGPO confirmation independent of the occluded window / WASAPI callback.
+    period=w.initial[-2]/struct.unpack_from('<I',w.buf,44)[0] if e.hidden else 0
+    # Only the isolated bot shares the same QPC domain. Align its send phase
+    # to that of the visible worker, not to packet arrival (which includes RTT).
+    # Never move the foreground input poll, seek ahead, or skip a frame.
+    bot_phase=deque(maxlen=16)
+    phase_steps=0
+    deadline=start
+    def final_metrics():
+        # Completed confirmed prefix only. Never call with speculative tail.
+        end=max(0,min(e.known,e.next,len(e.history))-depth)
+        end=min(end,len(e.images))
+        wrong=sum(e.images[j]!=e.history[j+depth][2] for j in range(end) if j+depth in e.history)
+        # Exclude connection/startup from the work budget; report skipped count.
+        times=e.render_times[120:]
+        return dict(display_interval_ms=pct(e.gaps),display_max_ms=round(max(e.gaps,default=0),4),
+                    render_ms=pct(times),render_n=len(times),render_max_ms=round(max(times,default=0),4),
+                    deadline_over=sum(t>100000/w.initial[-1] for t in times),
+                    video_checked=end,video_diff=wrong,confirmed=min(e.known,e.next))
+    def cadence():
+        return dict(hidden=e.hidden,phase_steps=phase_steps,presented=len(e.gaps)+int(bool(e.last_present)),
+                    interval_ms=pct(e.gaps),max_ms=round(max(e.gaps,default=0),3),
+                    above25=sum(g>25 for g in e.gaps),above40=sum(g>40 for g in e.gaps),
+                    settled_above25=sum(g>25 for g in e.gaps[120:]),
+                    settled_max_ms=round(max(e.gaps[120:],default=0),3),
+                    first_long=[j+2 for j,g in enumerate(e.gaps) if g>25][:10],
+                    checks=checks,frames=e.next,deepest=max(e.roll,default=0),
+                    rb5plus=sum(d>=5 for d in e.roll),corrections=corrections,
+                    wait_ms=round(waittime*1000,2),empty=empty)
     final=None;peer_final=None
     claims={};done=False;got=-1;sampled=-1;waits=0;lastsent=-1
     local_stamps=deque([None]*delay)
@@ -111,6 +178,10 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
     try:
         while True:
             if cancelled():raise InterruptedError()
+            if e.hidden and sampled!=e.next and e.next<n:
+                remaining=deadline-time.perf_counter()
+                if remaining>0:time.sleep(remaining)
+                deadline=max(deadline,time.perf_counter()-period)+period
             now=time.perf_counter()
             if now-prev_loop>.12:pauses+=1
             prev_loop=now
@@ -119,8 +190,15 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
             if i<n and sampled!=i:
                 sampled=i
                 t0,t1=struct.unpack_from('<qq',w.buf,96)
+                if e.hidden:t0=t1=int(clock()*HZ)
                 ch.logevent(i,'input_start',t0/HZ);ch.logevent(i,'input_end',t1/HZ)
-                v=source(mode,i,role,w.buf)
+                if ch.local and cfg.get('auto_select') and w.game=='hsf2j' and i<2040:
+                    v=(controls(i+1)>>(12*role))&4095
+                elif cfg.get('camera') and w.game=='hsf2j':
+                    v=((controls(i+1)>>(12*role))&4095) if i<2040 else (source(mode,i,role,w.buf) if cfg.get('focus') else 0)
+                    if cfg.get('probe_jab') and role==0 and i>=2040:
+                        v=64 if (i+1)>=2240 and (i+1-2240)%75<3 else 0
+                else:v=source(mode,i,role,w.buf)
                 ch.logevent(i,"sample",clock())
                 recent.appendleft(v);localq.append(v)
                 local_stamps.append(t0)
@@ -143,6 +221,16 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
                 ch.logevent(f,'process',clock())
                 ch.mark('released_to_process_ms',1000*(clock()-released))
                 if f+delay-i>8:continue
+                if e.hidden and cfg.get('align_bot',True) and f>got and i<1500 and f<=i and i-f<=7:
+                    skew=clock()-tx-(i-f)*period
+                    if abs(skew)<period*1.5:
+                        bot_phase.append(skew)
+                        if len(bot_phase)==16:
+                            delta=statistics.median(bot_phase)
+                            if abs(delta)>.001:
+                                deadline-=max(-.002,min(.002,delta))
+                                phase_steps+=1
+                            bot_phase.clear()
                 if f>got and seen>=0:
                     # Both transit directions contribute. Half their difference approximates lead.
                     ahead=(i-f-(f-seen)+1)/2
@@ -172,7 +260,8 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
                     for _ in range(3):sock.send(final)
                     break
             if cfg.get('balance',True) and len(lead)==48 and i>=adjust_at and statistics.mean(lead)>cfg.get("lead_limit",0.5) and i<n:
-                struct.pack_into('<I',w.buf,84,4000)
+                if e.hidden:deadline+=.004
+                else:struct.pack_into('<I',w.buf,84,4000)
                 adjust_at=i+24;corrections+=1
                 lead.clear()
             if now<defer or i==n or i-e.known>=8 or i-got>8:
@@ -185,7 +274,10 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
             ch.mark("unknown_f",max(0,i+1-e.known))
             frame_max.append(max(e.roll[prev_count:],default=0));prev_count=len(e.roll)
             if ch.trace:ch.log.append((i,"frame_peer_unknown_depth",f"{got}/{max(0,i+1-e.known)}/{frame_max[-1]}"))
-            e.advance(localq.popleft())
+            current=localq.popleft()
+            e.pending=localq
+            if study and cfg.get('capture') and not e.hidden:observations.append(e.known)
+            e.advance(current)
             stamp=local_stamps.popleft()
             if stamp and diagnostic is not None:
                 use=struct.unpack_from('<q',w.buf,128)[0]
@@ -198,14 +290,14 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
             shown.append(e.history[i])
             writes,empty,errors,out_hash,delivery=struct.unpack_from('<5I',w.buf,64)
             submitted.append(delivery)
-            if writes!=prevwrites+1:sound_misses+=1
+            if not e.hidden and writes!=prevwrites+1:sound_misses+=1
             prevwrites=writes
             device.append(out_hash)
             if i%60==59:
                 sec=endtime-start
                 rtt=round(statistics.median(pings[-10:]),1) if pings else None
                 jitter=round(statistics.pstdev(pings[-10:]),1) if pings else None
-                line=f'P{role+1} {i+1}F  {(i+1)/sec:.2f} fps   D{delay}F  RB {len(e.roll)} Max {max(e.roll,default=0)}F'
+                line=f'P{role+1} {i+1}F  {(i+1)/sec:.2f} fps   D{delay}F  RA{depth}F  RB {len(e.roll)} Max {max(e.roll,default=0)}F'
                 detail=f'  RTT {rtt}±{jitter} ms  simDrop {link.dropped/max(1,link.count):.1%}  RB/s {len(e.roll)-prev_roll} last {e.roll[-1] if e.roll else 0}F  Δ{i-got}F  waits {waits}  checks {checks}'
                 if not ch.local:
                     detail=detail.replace(f'  simDrop {link.dropped/max(1,link.count):.1%}', '')
@@ -216,11 +308,16 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
                 prev_roll=len(e.roll)
                 if i%1800==1799:
                     samples.append(sample())
-                    if progress:Path(progress).write_text(json.dumps([i+1,checks,len(e.roll),empty,errors,samples[-1]]))
+                    # Never block a manual game on filesystem writes at frame 1800.
+                    if study and n>=30000:
+                        print('frame',role,i+1,checks,len(e.roll),empty,errors,samples[-1],flush=True)
+                    if progress and auto:
+                        try:Path(progress).write_text(json.dumps([i+1,checks,len(e.roll),empty,errors,samples[-1]]))
+                        except OSError:pass
         digest=hashlib.sha256()
         for i in range(n):digest.update(struct.pack('!IIII',*e.history[i],e.inputs[i]))
         failed,paint=struct.unpack_from('<II',w.buf,56)
-        if failed or paint!=n:raise RuntimeError('presentation count')
+        if failed or paint!=(0 if e.hidden else n):raise RuntimeError('presentation count')
         samples.append(sample())
         changed=[i for i in range(n) if shown[i][1]!=e.history[i][1]]
         contact={}
@@ -240,11 +337,53 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
         proof={}
         if auto and ch.local and cfg.get('check_images'):
             proof['images']={f:(shown[f-1][2],e.history[f-1][2]) for f in cfg['check_images']}
-        return dict(**proof,phase_ms=ch.phase(),timing=ch.report(),driver_cpu_pct=round(100*(cpu()-cpu0)/(clock()-ch.start),2),
+        overview=dict(ra=depth,video=experiment.compare(e.images,e.history,depth),
+                      av_frames=depth+held,verified=bool(auto and cfg.get('verify_ra',False)))
+        if study:
+            overview['surface']=view_check
+            overview['oracle']=digest.hexdigest()
+            if observations:
+                overview['diffs']=[[i,observations[i],x,e.history[i+depth][2]] for i,x in enumerate(e.images[:n-depth]) if x!=e.history[i+depth][2]]
+            for offset in (2200,):
+                if n>offset+depth:
+                    wrong=[i for i in range(offset,n-depth) if e.images[i]!=e.history[i+depth][2]]
+                    starts=[i for j,i in enumerate(wrong) if not j or wrong[j-1]!=i-1]
+                    ends=[i for j,i in enumerate(wrong) if j+1==len(wrong) or wrong[j+1]!=i+1]
+                    overview['combat']=dict(n=n-depth-offset,wrong=len(wrong),runs=len(starts),
+                        longest=max((b-a+1 for a,b in zip(starts,ends)),default=0),
+                        rb=sum(bool(f) for f in frame_max[offset:]),pcm=sum(i>=offset for i in changed))
+        if e.metrics is not None:
+            def dist(values):
+                return pct(values)+[round(max(values),4)] if values else []
+            ms=100000/w.initial[-1]
+            for name,offset in [('all',0),('fight',2199)]:
+                rows=e.metrics[offset:]
+                if not rows:continue
+                group={k:dist(list(v)) for k,v in zip(
+                    ['normal','save','preview','restore','verify','checksum','present','total'],zip(*rows))}
+                both=[v[-1] for j,v in enumerate(rows,offset) if frame_max[j]]
+                group.update(over=sum(v[-1]>ms for v in rows),budget=ms,
+                             with_rb=dist(both),rb_frames=len(both),over_rb=sum(x>ms for x in both),
+                             interval=dist(ticks[offset:]),frames=len(rows),
+                             without_rb=dist([v[-1] for j,v in enumerate(rows,offset) if not frame_max[j]]))
+                # For staged CPS3 runs only. Treat time after VidPaint as
+                # work as well when evaluating total simulation headroom.
+                if study and w.initial[2]>=4194304:
+                    charged=[v[-1]+v[5] for v in rows]
+                    group.update(plus_hash=dist(charged),over_plus=sum(v>ms for v in charged))
+                overview[name]=group
+            if cfg.get('probe') and ch.local:
+                overview['probe']=[e.images[b:b+6] for b in cfg['probe']]
+            overview['oracle']=digest.hexdigest()
+            overview['rb_ms']=dist(e.cost)
+        if e.hidden:
+            # Core PCM and images are generated and hashed. No device submission.
+            overview['offscreen']=True
+        return dict(cadence=cadence(),**overview,**proof,phase_ms=ch.phase(),timing=ch.report(),driver_cpu_pct=round(100*(cpu()-cpu0)/(clock()-ch.start),2),
             max_lead=max_gap,balanced=corrections,wait_frames=len(waiting),depth_pct=pct(e.roll),frame_depth=dict(Counter(frame_max)),
             pcm_longest=max(runs,default=0),pcm_runs=len(runs),contact=contact,checks=checks,depth=dict(Counter(e.roll)),interval=pct(ticks),work=pct(work),over25=sum(v>25 for v in ticks),wait_ms=round(waittime*1000,2),
             inputs=[sum(bool(v>>shift&4095) for v in e.inputs.values()) for shift in (0,12)],
-            audio=dict(predicted=len(changed),first=changed[:6],submitted=sum(submitted[i]!=e.history[i-held][1] for i in range(held,n)),preconvert=sum(a!=b for a,b in zip(device,submitted)),writes=writes,write_gaps=sound_misses,empty=empty,errors=errors),
+            audio=dict(predicted=len(changed),first=changed[:6],submitted=None if e.hidden else sum(submitted[i]!=e.history[i-held][1] for i in range(held,n)),preconvert=sum(a!=b for a,b in zip(device,submitted)),writes=writes,write_gaps=sound_misses,empty=empty,errors=errors),
             pictures=sum(shown[i][2]!=e.history[i][2] for i in range(n)),pings=pct(pings),ping_sd=round(statistics.pstdev(pings),3) if pings else None,drop=link.dropped,packets=link.count,reordered=link.reorder,samples=samples,
             **e.stats(),role=role,fps=n/(time.perf_counter()-start),frames=n,waits=waits,paint=paint,fail=failed,digest=digest.hexdigest())
     except BaseException as err:
@@ -258,10 +397,21 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
                        else 'error')
         raise
     finally:
+        elapsed=max(.001,time.perf_counter()-start)
+        failures,drawn=struct.unpack_from('<II',w.buf,56)
+        final_data=final_metrics()
+        if progress or 'counters' in cfg:
+            record=dict(**cadence(),**final_data,ra=depth,reason=result_status,game=w.game,
+                        fps=round(e.next/elapsed,3),rollbacks=len(e.roll),depth_counts=dict(Counter(e.roll)),
+                        present_failures=failures,skipped=None if e.hidden else max(0,e.next-drawn),
+                        audio_errors=errors,write_gaps=sound_misses,delay=delay,hold=held)
+            if 'counters' in cfg:cfg['counters'].update(record)
+            if progress:
+                try:Path(progress).with_suffix(".json").write_text(json.dumps(record))
+                except OSError:pass
         if diagnostic is not None:
-            elapsed=max(.001,time.perf_counter()-start)
-            failures,drawn=struct.unpack_from('<II',w.buf,56)
-            diagnostic.update(game=w.game,moves=struct.unpack_from('<I',w.buf,192)[0],pauses=pauses,final_gap=e.next-1-got if got>=0 else None,elapsed_s=round(elapsed,3),frame=e.next,
+            diagnostic.update(final_data)
+            diagnostic.update(game=w.game,ra=depth,moves=struct.unpack_from('<I',w.buf,192)[0],pauses=pauses,final_gap=e.next-1-got if got>=0 else None,elapsed_s=round(elapsed,3),frame=e.next,
                 game_fps=round(e.next/elapsed,3),delay=delay,hold=held,
                 ping_ms_p50_p95_p99=pct(pings),probes_received=len(pings),
                 jitter_sd_ms=round(statistics.pstdev(pings),3) if pings else None,
@@ -284,7 +434,7 @@ def session(role,host,port,code,delay,n=SESSION_FRAMES,auto=False,lag=0,ready=No
         sock.bind((host,0 if role else port))
         if ready:ready.set()
         cfg=cfg or dict(rtt=2*lag)
-        with Worker(auto,cfg.get('mode'),cfg.get('volume'),cfg.get('hold',0)) as w:
+        with Worker(auto,cfg.get('mode'),cfg.get('volume'),cfg.get('hold',0),display=cfg.get('probe_display') or cfg.get('view_mode'),hidden=cfg.get('hidden_bot',False)) as w:
             status('接続待ち / Connecting (18 s)')
             key=handshake(sock,(host,port) if role else None,role,code,identity(w),delay,n,expected)
             try:return play(w,sock,key,role,delay,n,auto,lag,cfg)
