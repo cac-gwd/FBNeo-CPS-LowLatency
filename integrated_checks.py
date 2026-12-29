@@ -10,9 +10,9 @@ class Preferences(unittest.TestCase):
             for g in GAMES:
                 v=read(g,root)
                 self.assertEqual(resolve(g,v['ra']),REC[g])
-                self.assertEqual(v['full'],g=='hsf2j')
+                self.assertTrue(v['full'])
                 for level in range(CAP[g]+1):
-                    v.update(ra=level,full=bool(level),screen='test')
+                    v.update(pinned=True,ra=level,full=bool(level),screen='test')
                     write(g,v,root)
                     self.assertEqual(read(g,root),v)
                     self.assertEqual(resolve(g,read(g,root)['ra']),level)

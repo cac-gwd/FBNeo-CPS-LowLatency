@@ -32,4 +32,8 @@ fbneo_headless.dylib
 /rbcrypto.dll
 /fbneo64.exe
 /__pycache__/
+/Saved-Logs/
+/04-Logs/
+/comparison-*.csv
+/roms/
 

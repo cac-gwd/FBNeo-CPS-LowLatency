@@ -9,7 +9,7 @@ with (ROOT/'cps-low-latency/ra-versions.csv').open(encoding='utf-8-sig',newline=
     EN={r['Id']:r['TitleEN'] for r in csv.DictReader(src) if r['Id'] in GAMES}
 INDEX=json.loads((ROOT/'rom-index.json').read_text(encoding='ascii'))
 STATUS={i:'local' for i in GAMES}
-STATUS['hsf2j']='internet'
+STATUS['hsf2j']=STATUS['sfiii3nr1']='internet'
 
 def allowed(game):
     if game not in GAMES or STATUS[game] in ('blocked','untested'):

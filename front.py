@@ -15,7 +15,7 @@ ERR={
  'address':('有効なIPアドレスを手入力してください','Enter a valid numeric IP address'),
  'expired':('招待期限切れ。再発行し時計を確認してください','Invite expired. Check clocks and reissue.'),
  'invite':('招待を再発行してください','Copy a new invitation'),
- 'protocol':('招待形式または通信版が違います','Invitation or protocol mismatch'),
+ 'protocol':('両者ともalpha.4の招待を使用してください','Use alpha.4 on both PCs'),
  'desync':('同期が一致しないため終了しました','Stopped due to desync'),
  'rom':('ROMの不足・内容を確認してください','Check ROM files and contents'),
  'process_exit':('ゲームが予期せず終了しました','Game exited unexpectedly'),
@@ -62,7 +62,7 @@ def main():
     if lib.is_dir():handle=os.add_dll_directory(str(lib))
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
-    root=tk.Tk();root.title('CPS Rollback   •   CPS 17   /   Direct UDP 5   /   alpha.3 RC')
+    root=tk.Tk();root.title('CPS Rollback   •   CPS 17   /   Direct UDP 5   /   alpha.4 RC')
     wrap=ttk.Frame(root,padding=12);wrap.pack(fill='both',expand=True)
     lang=tk.IntVar(value=0)
     def tr(j,e):return e if lang.get() else j
@@ -208,6 +208,10 @@ def main():
     go=button(m,11,0,'通信確認 → 対戦開始','Test & play',lambda:start(),2)
     button(m,11,2,'切断・キャンセル','Disconnect / cancel',stop.set,2)
     button(m,12,0,'旧版の設定を引き継ぐ（旧 Friend.cmd を選択）','Import settings from previous Friend.cmd',transfer,4)
+    autosave=tk.BooleanVar(value=True)
+    fullcopy=tk.BooleanVar(value=False)
+    place(ttk.Checkbutton(m,variable=autosave),14,0,'終了時に匿名ログ保存','Auto-save local log',2)
+    force=place(ttk.Checkbutton(m,variable=fullcopy),14,2,'CPS3 全量保存（診断用）','CPS3 full copy (diagnostic)',2)
     video=Options(m,13,game,lambda:not lang.get())
     peer_fields=[v for v in m.winfo_children() if int(v.grid_info()['row'])<7 or int(v.grid_info()['row'])==11]
     qline=tk.StringVar()
@@ -295,9 +299,10 @@ def main():
             if not messagebox.askokcancel('UDP',tr('接続先と役割を確認してください','Confirm endpoint and role')+
                 f'\n{picker.get()}\nIPv{family.get()[-1]}   {t.ip}   UDP {t.port}\n'+('Guest' if g else 'Host')+f'   {seat.get()}   {t.delay}F\nBind   {addr}'):return
         except net.Invalid as e:notify(str(e));return
+        os.environ['CPS3_STATE']='base' if fullcopy.get() else 'fast'
         pending=None;busy=True;go.configure(state='disabled')
         lockable=[w for w in m.winfo_children() if 0<=int(w.grid_info()['row'])<=9 and not isinstance(w,ttk.Label)]
-        lockable.extend((picker,video.pick,video.check,video.display))
+        lockable.extend((picker,video.pick,video.check,video.display,video.individual,force))
         for w in lockable:w.state(['disabled'])
         stop.clear();qline.set('')
         diag.clear();diag.update(ra=ra,borderless=view['case']=='D',game=t.game,protocol=5,seat=seat.current()+1,family=family.get(),guest=bool(g),hold=config['hold'],delay=t.delay,state='connecting')
@@ -340,6 +345,14 @@ def main():
                 if v is None:
                     for w in lockable:w.state(['!disabled'])
                     role()
+                    if autosave.get() and diag.get('match_id') and diag.get('frame'):
+                        try:
+                            folder=games.ROOT/'Saved-Logs'
+                            folder.mkdir(exist_ok=True)
+                            with (folder/(diag['match_id']+'-P'+str(diag['seat'])+'.json')).open('x',encoding='utf8') as stream:
+                                json.dump(summary(diag),stream)
+                            note.set(note.get()+' / Saved-Logs')
+                        except OSError:note.set(note.get()+tr(' / 手動保存してください',' / Save manually'))
                     note.set(note.get()+tr(' / UDP終了',' / UDP closed'))
                     busy=False;go.configure(state='normal',text=tr('再戦（新しい招待）','Rematch (new invite)'))
                 elif isinstance(v,str):note.set(v)

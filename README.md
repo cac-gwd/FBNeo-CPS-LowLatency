@@ -1,4 +1,4 @@
-# CPS 17 direct play • v0.3.0-alpha.3 candidate
+# CPS 17 direct play • v0.3.0-alpha.4 candidate
 
 Independent noncommercial Windows x64 test build. Hold distribution until the corresponding changes are public and all terms have been met. Keep both ZIPs, SHA256SUMS.txt, the matching SOURCE-REVISION.txt and [notices](NOTICES.md) together. See [build steps](BUILD.md), [games](GAMES.md) and [日本語](README-ja.md).
 
@@ -10,6 +10,11 @@ Independent noncommercial Windows x64 test build. Hold distribution until the co
 
 ## Experimental source snapshot
 
-This branch tracks the source for a private Windows x64 test. It does not distribute a playable build, ROMs, or a relay service. Changes since alpha.2 and the match between this checkout and the complete source package are documented in [CHANGELOG.md](CHANGELOG.md). A GitHub source download does not contain the third-party archives included with the separate companion source ZIP. See [component terms](NOTICES.md) and the [original license](src/license.txt).
+This branch tracks the source for a private Windows x64 test. It does not distribute a playable build, ROMs, or a relay service. Changes since alpha.3 and the match between this checkout and the complete source package are documented in [CHANGELOG.md](CHANGELOG.md). A GitHub source download does not contain the third-party archives included with the separate companion source ZIP. See [component terms](NOTICES.md) and the [original license](src/license.txt).
 
 Run-ahead changes the local picture only. A predicted action can be corrected even if all confirmed hashes agree. Audio already submitted to the device cannot be recalled. A player who reaches a frame boundary earlier may need to predict further. This can affect either seat. Sound or picture differences do not by themselves diagnose desynchronization. Compare both players' logs before changing settings.
+
+## Alpha 4
+Use the same alpha.4 kit on both PCs. Old invites are rejected. Borderless and monitor preferences are shared unless overridden for a game. Simulate.cmd is loopback only, with editable RTT from 0 to 200 ms. Direct matches never inherit it. Match summaries are saved locally to Saved-Logs on exit from play unless unchecked. Manual export remains available. Pair the two seat files in 04-Logs.
+
+For CPS3 try 1F only after checking performance. Keep full copy unchecked for automatic write tracking. Check storage=watch, watch_scans>0 and watch_fallback=0. A switch to full reports fallback_reason and fallback_frame. Present intervals are software timestamps, not pixel latency. The 108,000-frame cap remains.

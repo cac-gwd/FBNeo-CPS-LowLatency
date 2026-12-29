@@ -1,3 +1,8 @@
+# v0.3.0-alpha.4 RC
+Based on public 2e73eb91. CPS3 snapshots track writes with per-slot generations and retain independent full data. CPU-gated CRC streams preserve the checksum. Full mode remains available. Includes shared borderless defaults, local RTT entry and post-session logs. Same-version invitations only. No change to frame pacing, prediction, encryption or the 108,000-frame limit.
+
+CPS3の保存と照合を高速化し、全量保存を維持。表示設定を共通化し、模擬対戦と通常対戦を分離。終了時の匿名保存と比較項目を追加。旧版との混在不可。
+
 # v0.3.0-alpha.3 RC · experimental/rollback-netplay
 
 Based on public alpha.2 commit `acbdf5ef40a4e89081ad97162b292aa3e7cd9f4e`. The internal build identifier in the paired archives is `03a1d7ee570a18855865c04e82a66cf2447460ed`. It identifies the source used for the private build. Use the public commit permalink for browsing this snapshot. These identifiers belong to separate histories. All build inputs and player code match the RC source archive. Repository documentation is expanded here. External inputs are pinned in [sources.lock](sources.lock) and described in [BUILD.md](BUILD.md).

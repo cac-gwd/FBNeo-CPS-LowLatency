@@ -6,6 +6,7 @@ long long rbPresentQpc=0;
 extern unsigned rbWrites,rbEmpty,rbErrors,rbHash;
 extern UINT8* RollbackNativeImage();
 unsigned rbMoves=0;
+#include "cps3_watch.inc"
 namespace RollLab {
 // Frame consistency check (not authentication). CPS3 includes 8 MiB of
 // character DMA. Use a streaming checksum, identical on pre-SSE4.2 hosts.
@@ -21,9 +22,10 @@ static unsigned fastCrc(const UINT8* p,size_t n) {
     while(n--)crc=__builtin_ia32_crc32qi(crc,*p++);
     return (unsigned)crc;
 }
+#include "cps3_crc.inc"
 static unsigned checksum(const UINT8* p,size_t n) {
     if(n<4194304)return crc32(0,p,n);
-    if(__builtin_cpu_supports("sse4.2"))return fastCrc(p,n);
+    if(__builtin_cpu_supports("sse4.2"))return C3Watch::lanes?striped(p,n):fastCrc(p,n);
     static unsigned table[256]={};
     if(!table[1])for(unsigned i=0;i<256;i++){
         unsigned v=i;
@@ -38,7 +40,7 @@ static const bool enabled=GetEnvironmentVariableA("RB_LAB",NULL,0)!=0;
 static long long qpc(){ LARGE_INTEGER t;QueryPerformanceCounter(&t);return t.QuadPart; }
 static long long pace=0;
 static bool started=false, done=false;
-struct Snapshot { std::vector<UINT8> data; int frame=-1; };
+struct Snapshot { std::vector<UINT8> data; int frame=-1; unsigned versions[C3Watch::Pages]={}; };
 static Snapshot slots[10], *slot;
 static size_t pos;
 static bool writing, bad, checking;
@@ -50,14 +52,18 @@ static INT32 scan(BurnArea* a) {
     if (layout) fprintf(layout,"%zu %u %s\n",pos,a->nLen,a->szName?a->szName:"?");
     if (checking) {
         if (memcmp(a->Data,slot->data.data()+pos,a->nLen)) bad=true;
-    } else if (writing) memcpy(a->Data,slot->data.data()+pos,a->nLen);
+    } else if(C3Watch::active && a->Data==C3Watch::chars && a->nLen==C3Watch::Bytes){
+        if(slot->data.size()<end)slot->data.resize(end);
+        C3Watch::transfer(slot->data.data()+pos,slot->versions,writing);
+    } else if (writing) C3Watch::copyArea(a->Data,slot->data.data()+pos,a->nLen,true);
     else {
         if (slot->data.size()<end) slot->data.resize(end);
-        memcpy(slot->data.data()+pos,a->Data,a->nLen);
+        C3Watch::copyArea(slot->data.data()+pos,a->Data,a->nLen,false);
     }
     pos=end; count++; return 0;
 }
 static bool state(int frame,bool load) {
+    C3Watch::atFrame=frame;
     slot=&slots[frame%10];
     if (load && slot->frame!=frame) return false;
     auto old=BurnAcb; BurnAcb=scan; pos=count=0; writing=load; bad=false;
@@ -154,6 +160,10 @@ static bool run() {
         if(profile) *((long long*)(io+556))=staged?stagedTime:qpc()-hashStart;
         staged=false;
         io[8]=nBurnSoundLen; io[9]=nBurnFPS;
+        io[640]=C3Watch::active;io[641]=C3Watch::failure;io[642]=C3Watch::failureFrame;
+        io[643]=pos<4194304?0:!__builtin_cpu_supports("sse4.2")?1:C3Watch::lanes?3:2;
+        io[644]=(unsigned)C3Watch::stats[0];
+        if(profile)memcpy(io+600,C3Watch::stats,sizeof(C3Watch::stats));
         if(!SetEvent(a)) break;
         DWORD wait;
         while((wait=MsgWaitForMultipleObjects(1,&q,FALSE,30000,QS_PAINT|QS_SENDMESSAGE))==WAIT_OBJECT_0+1){

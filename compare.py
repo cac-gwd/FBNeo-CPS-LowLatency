@@ -21,7 +21,11 @@ def row(d):
         raise ValueError()
     r = dict(game=d['game'],protocol=d['protocol'],match_id=d['match_id'], role='guest' if d['guest'] else 'host', end=d['reason'], desync=int(d['desync']))
     r['borderless']=int(d['borderless']) if type(d.get('borderless')) is bool else ''
-    for key in ('ra','display_max_ms','render_n','render_max_ms','deadline_over','video_checked','video_diff','confirmed','moves','pauses','final_gap','seat','family','delay','hold','frame','elapsed_s','game_fps','checks','jitter_sd_ms',
+    from diagnostics import summary
+    clean=summary(d)
+    for key in ('build','storage','fallback_reason'):r[key]=clean.get(key,'')
+    r['video_diff_pct']=round(100*number(d['video_diff'])/number(d['video_checked']),3) if d.get('video_checked') and d.get('video_diff') is not None else ''
+    for key in ('gap25','gap33','gap40','gap50','crc_mode','watch_scans','watch_fallback','fallback_frame','sim_rtt_ms','ra','display_max_ms','render_n','render_max_ms','deadline_over','video_checked','video_diff','confirmed','moves','pauses','final_gap','seat','family','delay','hold','frame','elapsed_s','game_fps','checks','jitter_sd_ms',
                 'packet_gap_pct','rollbacks','mean_depth','maximum','wait_frames','wait_ms',
                 'skipped','present_failures','audio_empty','audio_errors','write_gaps'):
         r[key] = number(d[key]) if d.get(key) is not None else ''
@@ -65,8 +69,8 @@ def main():
     print('保存しました / Saved',dest.name,len(result)//2,'matches')
     if any(r['desync'] or not r['checks'] or r['end'] in ('timeout','error') for r in result):
         print('同期・切断理由を確認してください / Check desync, checks and end columns')
-    if {0,1} - {r['delay'] for r in result}:
-        print('0Fと1Fの両方がまだ揃っていません / Missing a 0F or 1F pair')
+    for r in result:
+        print(r['game'],r['role'],r['storage'] or '-',r['fallback_reason'] or '-', 'RA',r['ra'], 'gap>25ms',r['gap25'])
 
 if __name__=='__main__':
     try:main()

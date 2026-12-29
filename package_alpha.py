@@ -7,17 +7,19 @@ cache=Path(sys.argv[1]) if len(sys.argv)==2 else ROOT
 for item in json.loads(Path('sources.lock').read_text()):
     if sha(cache/item['path'])!=item['sha256']:raise ValueError(item['path'])
 def git(*args):return subprocess.check_output(['git',*args])
-ref=git('rev-parse','HEAD').decode().strip()
+ref=git('rev-parse','--verify',os.getenv('PACKAGE_REVISION','HEAD')+'^{commit}').decode().strip()
+if git('rev-parse',ref+'^{tree}')!=git('rev-parse','HEAD^{tree}'):raise ValueError('source tree mismatch')
 if git('status','--porcelain','--untracked-files=no'):raise ValueError('uncommitted sources')
-folder=ROOT/'scratch'/('Friend-CPS17-alpha3-'+ref[:8])/'02-Send'
+folder=ROOT/'scratch'/('Friend-CPS17-alpha4-'+ref[:8])/'02-Send'
 folder.mkdir(parents=True,exist_ok=False)
-src=folder/'CPS17-alpha.3-source.zip'
-binfile=folder/'CPS17-alpha.3-win64.zip'
+src=folder/'CPS17-alpha.4-source.zip'
+binfile=folder/'CPS17-alpha.4-win64.zip'
 runtime_py='front.py diagnostics.py net.py procstats.py engine.py worker.py sim.py contact.py live.py direct.py channel.py games.py compare.py display_mode.py experiment.py surface.py video_options.py pressure.py'.split()
 docs='README.md README-ja.md BUILD.md NOTICES.md INTERNET-ja.md GAMES.md LICENSE.md'.split()
-base='Friend.cmd Compare-Logs.cmd rom-index.json sources.lock sodium.LICENSE'.split()+docs+runtime_py
+base='Simulate.cmd pair.py lobby.py CHANGELOG.md Friend.cmd Compare-Logs.cmd rom-index.json sources.lock sodium.LICENSE'.split()+docs+runtime_py
 source_paths=base+('src ggpo third-party cps-low-latency makefile makefile.burn_rules makefile.burner_win32_rules makefile.mingw build-direct.ps1 build-rollback.sh sodium_bridge.c .gitattributes .gitignore'.split())
-source_paths+='prepare_runtime.py package_alpha.py generate_index.py integrated_checks.py direct_checks.py boundary_checks.py multi_checks.py friend_trials.py check_ra.py'.split()
+source_paths+='prepare_runtime.py package_alpha.py generate_index.py integrated_checks.py direct_checks.py boundary_checks.py multi_checks.py friend_trials.py depth_report.py check_ra.py'.split()
+# Include all tracked build sources, never the local test workspace.
 git('archive','--format=zip','--output='+str(src),ref,'--',*source_paths)
 with zipfile.ZipFile(src,'a',zipfile.ZIP_DEFLATED,compresslevel=1) as z:
     for rec in json.loads(Path('sources.lock').read_text()):

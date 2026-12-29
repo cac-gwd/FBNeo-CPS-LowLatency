@@ -16,7 +16,7 @@ for call in (lib.rb_seal,lib.rb_open):
     call.restype=C.c_int
 WIRE=struct.Struct('!16sBI')
 TICKET=struct.Struct('!B16sHBBI16s32s12s')
-PREFIX='CPS5.'
+PREFIX='CPS5.A4.'
 class Invalid(ValueError):pass
 
 def address(value):

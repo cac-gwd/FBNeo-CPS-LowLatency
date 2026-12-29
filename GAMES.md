@@ -1,8 +1,8 @@
 # CPS 17 • 日本版オンライン対戦 / Trial compatibility
 
-通信版5。日本版の対象リビジョンだけを表示します。すべて実験版です。実戦済はハイパーストII旧版での確認を示します。今回の版は別PC・実回線で未確認です。日本版セットと親セットのZIPを自分で用意してください。日本版の内容をすべて含む親ZIPのみで起動できる場合もあります。ROM、BIOS、セーブは同梱も通信も行いません。
+通信版5。日本版の対象リビジョンだけを表示します。すべて実験版です。実戦済はハイパーストIIと3rdの旧版での確認を示します。今回の版は別PC・実回線で未確認です。日本版セットと親セットのZIPを自分で用意してください。日本版の内容をすべて含む親ZIPのみで起動できる場合もあります。ROM、BIOS、セーブは同梱も通信も行いません。
 
-Use the specified revision and its parent. Fully merged sets can work. Only HSF2J in an earlier build was tested over the Internet. Local results are short two-process tests, not a guarantee for other machines.
+Use the specified revision and its parent. Fully merged sets can work. HSF2J and 3rd in an earlier build were tested over the Internet. Local results are short two-process tests, not a guarantee for other machines.
 
 |基板|ゲーム|セット|親|版|確認範囲|
 |---|---|---|---|---|---|
@@ -22,7 +22,7 @@ Use the specified revision and its parent. Fully merged sets can work. Only HSF2
 |CPS2|ヴァンパイア ハンター2|vhunt2|vhunt2|970929|ローカル試験|
 |CPS3|ストリートファイターIII NEW GENERATION|sfiiij|sfiii|970204|ローカル試験|
 |CPS3|ストリートファイターIII 2nd IMPACT|sfiii2j|sfiii2|970930|ローカル試験|
-|CPS3|ストリートファイターIII 3rd STRIKE|sfiii3nr1|sfiii3|990512 NO CD|ローカル試験|
+|CPS3|ストリートファイターIII 3rd STRIKE|sfiii3nr1|sfiii3|990512 NO CD|旧版実戦済|
 
 先行表示の推奨値と選択上限です。両者で異なる値を使用できます。数字はフレーム単位。
 
@@ -51,3 +51,6 @@ CPS3は状態サイズ約10MB。1Fは処理時間に余裕がある場合の実�
 ## Reading the table
 
 The second table lists recommended local run-ahead and the selectable maximum in frames, in that order. HSF2J starts at 2, SFZJ and CPS3 at 0, all others at 1. CPS3 at 1 is experimental. The historical offline observations in the last column do not measure online error rates. Use 0 to minimize extra speculative rendering. Rollback still predicts remote inputs at 0. Settings are independent per player.
+
+### alpha.4 RC
+3作品とも自動追跡を標準化。別PC間での1Fは未検証のため、一般推奨0F、1Fは実戦比較候補。保存方式は相手と異なっても構いません。CPS3 defaults to automatic tracking with full copy fallback. Test 1F independently on each PC.

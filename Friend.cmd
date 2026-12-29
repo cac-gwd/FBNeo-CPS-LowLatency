@@ -6,6 +6,7 @@ set "RB_ROM_DIR=%~dp0roms"
 
 set "RB_P1_PROFILE="
 set "RB_LAB="
+set "CPS3_STATE=fast"
 set "RB_VOLUME="
 set "FBNEO_CPS2_TEST_PLAN="
 set "FBNEO_CPS2_QUIET="

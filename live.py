@@ -106,7 +106,7 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
     e.images=[]
     study=bool(ch.local and cfg.get('study'))
     observations=[]
-    e.metrics=[] if (auto or study) and not e.hidden else None
+    e.metrics=[] if (auto or study or (ch.local and cfg.get('lab_metrics'))) and not e.hidden else None
     lead=deque(maxlen=48);corrections=0;adjust_at=-1;defer=0
     waiting=set();frame_max=[];prev_count=0;max_gap=0
     controller=psutil.Process()
@@ -192,13 +192,7 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
                 t0,t1=struct.unpack_from('<qq',w.buf,96)
                 if e.hidden:t0=t1=int(clock()*HZ)
                 ch.logevent(i,'input_start',t0/HZ);ch.logevent(i,'input_end',t1/HZ)
-                if ch.local and cfg.get('auto_select') and w.game=='hsf2j' and i<2040:
-                    v=(controls(i+1)>>(12*role))&4095
-                elif cfg.get('camera') and w.game=='hsf2j':
-                    v=((controls(i+1)>>(12*role))&4095) if i<2040 else (source(mode,i,role,w.buf) if cfg.get('focus') else 0)
-                    if cfg.get('probe_jab') and role==0 and i>=2040:
-                        v=64 if (i+1)>=2240 and (i+1-2240)%75<3 else 0
-                else:v=source(mode,i,role,w.buf)
+                v=source(mode,i,role,w.buf)
                 ch.logevent(i,"sample",clock())
                 recent.appendleft(v);localq.append(v)
                 local_stamps.append(t0)
@@ -340,7 +334,12 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
         overview=dict(ra=depth,video=experiment.compare(e.images,e.history,depth),
                       av_frames=depth+held,verified=bool(auto and cfg.get('verify_ra',False)))
         if study:
+            if e.metrics and len(e.gaps)==n-1:
+                from depth_report import aggregate
+                overview['by_depth']=aggregate(e.metrics,e.gaps,frame_max,e.cost,e.roll,e.images,e.history,depth,100000/w.initial[-1],w.initial[2]>=4194304)
             overview['surface']=view_check
+            overview['page_stats']=struct.unpack_from('<16Q',w.buf,600*4)
+            overview['hz']=HZ
             overview['oracle']=digest.hexdigest()
             if observations:
                 overview['diffs']=[[i,observations[i],x,e.history[i+depth][2]] for i,x in enumerate(e.images[:n-depth]) if x!=e.history[i+depth][2]]
@@ -370,7 +369,13 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
                 # work as well when evaluating total simulation headroom.
                 if study and w.initial[2]>=4194304:
                     charged=[v[-1]+v[5] for v in rows]
-                    group.update(plus_hash=dist(charged),over_plus=sum(v>ms for v in charged))
+                    if len(charged)>=30000:
+                        group['blocks']=[dist(charged[j:j+9000]) for j in range(0,len(charged),9000)]
+                    group.update(plus_hash=dist(charged),over_plus=sum(v>ms for v in charged),
+                        charged_rb=dist([v for j,v in enumerate(charged,offset) if frame_max[j]]),
+                        charged_plain=dist([v for j,v in enumerate(charged,offset) if not frame_max[j]]),
+                        depth_time={d:dist([v for j,v in enumerate(charged,offset) if frame_max[j]==d]) for d in set(frame_max)},
+                        after120=dist(charged[max(0,120-offset):]))
                 overview[name]=group
             if cfg.get('probe') and ch.local:
                 overview['probe']=[e.images[b:b+6] for b in cfg['probe']]
@@ -400,11 +405,29 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
         elapsed=max(.001,time.perf_counter()-start)
         failures,drawn=struct.unpack_from('<II',w.buf,56)
         final_data=final_metrics()
+        active,why,when,crc_id,scans=struct.unpack_from('<5I',w.buf,640*4)
+        final_data.update(build='alpha.4-rc1',storage='watch' if active and scans else 'full',
+            crc_mode=crc_id,watch_scans=scans,watch_fallback=int(bool(why)),
+            fallback_reason=('none','layout','allocation','query','address','reset')[why] if why<=5 else 'unknown',
+            fallback_frame=when if why else None)
+        for threshold in (25,33,40,50):
+            final_data['gap'+str(threshold)]=sum(v>threshold for v in e.gaps)
+        if ch.local:final_data['sim_rtt_ms']=cfg.get('rtt',0)
         if progress or 'counters' in cfg:
             record=dict(**cadence(),**final_data,ra=depth,reason=result_status,game=w.game,
                         fps=round(e.next/elapsed,3),rollbacks=len(e.roll),depth_counts=dict(Counter(e.roll)),
                         present_failures=failures,skipped=None if e.hidden else max(0,e.next-drawn),
                         audio_errors=errors,write_gaps=sound_misses,delay=delay,hold=held)
+            if ch.local:
+                record.update(sim_rtt_ms=cfg.get('rtt',0),ping_ms_p50_p95_p99=pct(pings))
+                if e.metrics:
+                    charged=[v[-1]+(v[5] if w.initial[2]>=4194304 else 0) for v in e.metrics]
+                    record['charged_over']=sum(v>100000/w.initial[-1] for v in charged)
+                    for k,vs in zip(('normal','save','preview','restore','verify','checksum','input_present','render_all','charged'),[*zip(*e.metrics),charged]):
+                        record[k+'_stats']=pct(vs)+[max(vs)]
+            if ch.local and w.game.startswith('sfiii') and os.environ.get('RB_MEASURE_STATE')=='1':
+                pg=struct.unpack_from('<16Q',w.buf,600*4)
+                record.update(watch_scans=pg[0],watch_fallback=pg[6],copied_pages=pg[3]+pg[4])
             if 'counters' in cfg:cfg['counters'].update(record)
             if progress:
                 try:Path(progress).with_suffix(".json").write_text(json.dumps(record))

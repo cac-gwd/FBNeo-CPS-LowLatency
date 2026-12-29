@@ -4,7 +4,7 @@ import math
 import re
 
 _COUNTS = set("""
-protocol seat ra hold delay frame fps rollbacks maximum checks rtt jitter empty errors
+gap25 gap33 gap40 gap50 crc_mode fallback_frame sim_rtt_ms charged_over watch_scans watch_fallback copied_pages protocol seat ra hold delay frame fps rollbacks maximum checks rtt jitter empty errors
 waits elapsed_s game_fps probes_received jitter_sd_ms packet_gap_pct input_packets
 mean_depth corrections wait_frames wait_ms skipped present_failures audio_empty
 audio_errors write_gaps pauses moves final_gap display_max_ms render_n render_max_ms deadline_over video_checked video_diff confirmed
@@ -43,7 +43,8 @@ def summary(src):
     for k in ('desync', 'disconnected', 'guest', 'borderless'):
         if type(src.get(k)) is bool:
             out[k] = src[k]
-    for k, allowed in [('family', (4, 6, 'IPv4', 'IPv6')), ('game', games.GAMES),
+    for k, allowed in [('build',('alpha.4-rc1',)),('storage',('watch','full')),
+                       ('fallback_reason',('none','layout','allocation','query','address','reset','unknown')),('family', (4, 6, 'IPv4', 'IPv6')), ('game', games.GAMES),
                        ('mode', ('local',)), ('state', _STATES), ('reason', _REASONS)]:
         v = src.get(k)
         if type(v) in (str, int) and v in allowed:
@@ -65,6 +66,8 @@ def summary(src):
                 row['cadence']=_metrics(m,('presented','max_ms','above25','above40','checks',
                     'frames','settled_above25','settled_max_ms','deepest','rb5plus','corrections','wait_ms','empty','ra'),('interval_ms',))
                 row['cadence'].update(_metrics(m,_COUNTS, _TRIPLES,'depth_counts'))
+                for key,values in [('storage',('watch','full')),('build',('alpha.4-rc1',)),('fallback_reason',('none','layout','allocation','query','address','reset','unknown'))]:
+                    if type(m.get(key)) is str and m[key] in values:row['cadence'][key]=m[key]
                 if type(m.get('hidden')) is bool:row['cadence']['hidden']=m['hidden']
                 if type(m.get('reason')) is str and m.get('reason') in _REASONS:row['cadence']['reason']=m['reason']
             if type(p.get('audio')) is dict:

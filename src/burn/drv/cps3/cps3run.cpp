@@ -1197,7 +1197,11 @@ INT32 cps3Init()
 	Mem = NULL;
 	MemIndex();
 	INT32 nLen = MemEnd - (UINT8 *)0;
-	if ((Mem = (UINT8 *)BurnMalloc(nLen)) == NULL) return 1;
+	#if defined(BUILD_WIN32)
+    extern UINT8 *C3Allocate(size_t,size_t);
+    Mem=C3Allocate(nLen,(size_t)RamCRam);
+#endif
+    if (!Mem && (Mem = (UINT8 *)BurnMalloc(nLen)) == NULL) return 1;
 	memset(Mem, 0, nLen);										// blank all memory
 	MemIndex();
 	SprList[0] = 0x80000000;
@@ -1372,7 +1376,12 @@ INT32 cps3Exit()
 	bprintf(0, _T("CPS-3 Driver exit....\n"));
 	Sh2Exit();
 	
-	BurnFree(Mem);
+	#if defined(BUILD_WIN32)
+    extern bool C3Release(UINT8*);
+    if(C3Release(Mem)) Mem=NULL;
+    else
+#endif
+    { BurnFree(Mem); }
 
 	cps3SndExit();	
 	

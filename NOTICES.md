@@ -1,4 +1,4 @@
-# v0.3.0-alpha.3 RC • distribution inventory
+# v0.3.0-alpha.4 RC • distribution inventory
 
 Independent, noncommercial FBNeo derivative. No endorsement by FBNeo, Microsoft, GGPO or the game publisher. The versioned sources.lock gives the exact URLs, archive paths and SHA-256 values. Preserve all component notices. No umbrella license overrides component terms.
 
@@ -23,3 +23,5 @@ CPython third-party sources use the [official source-deps tags](https://github.c
 **Windows code terms** Read [third-party/Windows-CRT.txt](third-party/Windows-CRT.txt) before distribution or use. This preserves the [CPython Windows build conditions](https://github.com/python/cpython/blob/v3.14.11/PC/crtlicense.txt) for Microsoft Distributable Code only. Require recipients and any downstream distributors to agree before transfer. Preserve marks, restrict that code to Microsoft platforms, do not imply endorsement, and prohibit malicious, deceptive or unlawful use. Do not add developer-tool DLLs. See [Microsoft guidance](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files).
 
 日本語の確認事項　変更ソースを公開し、完全な対応ソースと原文一式を添えて非商用で提供してください。配布前に相手にも Windows-CRT.txt に同意してもらってください。Microsoftの該当部分は表示を変更せず、Microsoftのプラットフォーム上でのみ使用し、同社の製品・推奨と誤認させず、悪意ある用途、欺瞞的用途、違法な用途に用いないことが条件です。再配布先にもこの条件を伝え同意を得る必要があります。
+
+Alpha 4 changes the Windows snapshot worker, CRC scheduling, display defaults, local simulation UI and diagnostics. No additional third-party library or redistributable. Keep the Windows Python agreement and matching sources with this build.
