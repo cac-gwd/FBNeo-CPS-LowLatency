@@ -19,6 +19,37 @@ static INT32 nCurrFile = 0; // The current file we are pointing to
 static _7z_file* _7ZipFile = NULL;
 #endif
 
+#if defined(_WIN32) && defined(_UNICODE)
+// Keep the entire Windows path wide for the launcher's ZIP-based ROM sets.
+static voidpf ZCALLBACK OpenReadOnlyZip(voidpf, const void* path, int mode)
+{
+	if (!path || (mode & ZLIB_FILEFUNC_MODE_WRITE)) return NULL;
+	return _wfopen((const wchar_t*)path, L"rb");
+}
+
+INT32 ZipOpenWide(const wchar_t* stem)
+{
+	nFileType = ZIPFN_FILETYPE_NONE;
+	if (!stem || wcslen(stem) >= MAX_PATH - 4) return 1;
+	wchar_t path[MAX_PATH];
+	wcscpy(path, stem);
+	wcscat(path, L".zip");
+	zlib_filefunc64_def io = {};
+	fill_fopen64_filefunc(&io);
+	io.zopen64_file = OpenReadOnlyZip;
+	Zip = unzOpen2_64(path, &io);
+	if (!Zip) return 1;
+	if (unzGoToFirstFile(Zip) != UNZ_OK) {
+		unzClose(Zip);
+		Zip = NULL;
+		return 1;
+	}
+	nCurrFile = 0;
+	nFileType = ZIPFN_FILETYPE_ZIP;
+	return 0;
+}
+#endif
+
 INT32 ZipOpen(char* szZip)
 {
 	nFileType = ZIPFN_FILETYPE_NONE;

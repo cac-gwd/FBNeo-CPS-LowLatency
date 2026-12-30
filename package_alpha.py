@@ -1,61 +1,54 @@
-"""Build release candidates using clean committed inputs. Never uploads."""
+"""Package a reviewed public commit. No network access or distribution."""
 from pathlib import Path
-import os,subprocess,json,zipfile,hashlib,sys
-from prepare_runtime import ROOT,verify,sha,allowed
+import subprocess, json, zipfile, sys
+from prepare_runtime import ROOT, sha, allowed
+import os
 os.chdir(ROOT)
-cache=Path(sys.argv[1]) if len(sys.argv)==2 else ROOT
+cache=Path(sys.argv[1]).resolve() if len(sys.argv)==2 else ROOT
+def git(*args):
+    return subprocess.check_output(['git',*args])
+if git('status','--porcelain'):
+    raise ValueError('Use a clean checkout')
+ref=git('rev-parse','HEAD').decode().strip()
 for item in json.loads(Path('sources.lock').read_text()):
-    if sha(cache/item['path'])!=item['sha256']:raise ValueError(item['path'])
-def git(*args):return subprocess.check_output(['git',*args])
-ref=git('rev-parse','--verify',os.getenv('PACKAGE_REVISION','HEAD')+'^{commit}').decode().strip()
-if git('rev-parse',ref+'^{tree}')!=git('rev-parse','HEAD^{tree}'):raise ValueError('source tree mismatch')
-if git('status','--porcelain','--untracked-files=no'):raise ValueError('uncommitted sources')
-folder=ROOT/'scratch'/('Friend-CPS17-alpha4-'+ref[:8])/'02-Send'
-folder.mkdir(parents=True,exist_ok=False)
-src=folder/'CPS17-alpha.4-source.zip'
-binfile=folder/'CPS17-alpha.4-win64.zip'
-runtime_py='front.py diagnostics.py net.py procstats.py engine.py worker.py sim.py contact.py live.py direct.py channel.py games.py compare.py display_mode.py experiment.py surface.py video_options.py pressure.py'.split()
-docs='README.md README-ja.md BUILD.md NOTICES.md INTERNET-ja.md GAMES.md LICENSE.md'.split()
-base='Simulate.cmd pair.py lobby.py CHANGELOG.md Friend.cmd Compare-Logs.cmd rom-index.json sources.lock sodium.LICENSE'.split()+docs+runtime_py
-source_paths=base+('src ggpo third-party cps-low-latency makefile makefile.burn_rules makefile.burner_win32_rules makefile.mingw build-direct.ps1 build-rollback.sh sodium_bridge.c .gitattributes .gitignore'.split())
-source_paths+='prepare_runtime.py package_alpha.py generate_index.py integrated_checks.py direct_checks.py boundary_checks.py multi_checks.py friend_trials.py depth_report.py check_ra.py'.split()
-# Include all tracked build sources, never the local test workspace.
-git('archive','--format=zip','--output='+str(src),ref,'--',*source_paths)
-with zipfile.ZipFile(src,'a',zipfile.ZIP_DEFLATED,compresslevel=1) as z:
-    for rec in json.loads(Path('sources.lock').read_text()):
-        f=Path(rec['path'])
-        # Third-party binary tool inputs come from the pinned upstream sites.
-        if f.name not in ('sodium-1022.tar.gz','python-3.14.11-amd64.zip'):z.write(cache/f,f.as_posix())
+    if sha(cache/item['path'])!=item['sha256']:
+        raise ValueError(item['path'])
+out=ROOT/'scratch'/('Public-alpha5-'+ref[:8])
+out.mkdir(parents=True,exist_ok=False)
+src=out/'CPS17-alpha.5-source.zip'
+win=out/'CPS17-alpha.5-win64.zip'
+git('archive','--format=zip','--output='+str(src),ref)
+with zipfile.ZipFile(src,'a',zipfile.ZIP_DEFLATED) as z:
+    for name in ('sodium-src.tar.gz','sodium-src.minisig','sodium.minisig'):
+        z.write(cache/'scratch'/name,'scratch/'+name)
     z.writestr('SOURCE-REVISION.txt',ref+'\n')
-files=base+'fbneo64.exe queue.dll rbcrypto.dll cps-low-latency/ra-games.csv cps-low-latency/ra-versions.csv cps-low-latency/fbneo64.ini src/license.txt cps-low-latency/THIRD-PARTY.md ggpo/LICENSE'.split()
-for base in ['third-party','cps-low-latency/licenses']:
-    files.extend(sorted(str(f.as_posix()) for f in Path(base).rglob('*') if f.is_file()))
-with zipfile.ZipFile(binfile,'w',zipfile.ZIP_DEFLATED,compresslevel=4) as z,zipfile.ZipFile(src) as s:
-    for f in files:
-        if f.endswith(('.exe','.dll')):z.write(f)
-        else:z.writestr(f,s.read(f))
-    for line in Path('runtime/FILES.sha256').read_text().splitlines():
-        digest,f=line.split('  ',1)
-        path=Path('runtime')/f
-        if not allowed(f) or sha(path)!=digest:raise ValueError(f)
-        z.write(path)
-    z.write('runtime/python314._pth');z.write('runtime/FILES.sha256')
+with zipfile.ZipFile(cache/'scratch/deps314/python-3.14.11-amd64.zip') as z:
+    import hashlib
+    entries=sorted(hashlib.sha256(z.read(n)).hexdigest()+'  '+n for n in z.namelist() if allowed(n))
+    if entries!=Path('runtime-files.sha256').read_text().splitlines():
+        raise ValueError('runtime manifest')
+files="""front.py transfer_settings.py preferences.py diagnostics.py net.py procstats.py engine.py worker.py sim.py contact.py live.py direct.py channel.py games.py compare.py display_mode.py experiment.py surface.py video_options.py pressure.py
+README.md README-ja.md BUILD.md NOTICES.md INTERNET-ja.md GAMES.md LICENSE.md
+Simulate.cmd pair.py lobby.py CHANGELOG.md Friend.cmd Compare-Logs.cmd Setup-Python.cmd setup-status.txt runtime-files.sha256 rom-index.json sources.lock sodium.LICENSE
+cps-low-latency/ra-games.csv cps-low-latency/ra-versions.csv cps-low-latency/fbneo64.ini src/license.txt cps-low-latency/THIRD-PARTY.md ggpo/LICENSE SOURCE-REVISION.txt""".split()
+with zipfile.ZipFile(win,'w',zipfile.ZIP_DEFLATED) as z,zipfile.ZipFile(src) as s:
+    files.extend(n for n in s.namelist() if not n.endswith('/') and n.startswith(('third-party/','cps-low-latency/licenses/')))
+    for f in files:z.writestr(f,s.read(f))
+    for f in ('fbneo64.exe','queue.dll','rbcrypto.dll'):z.write(f)
     z.writestr('04-Logs/README.txt','Put both anonymous JSON files here. Run Compare-Logs.cmd.\n')
-    z.writestr('roms/README.txt','See GAMES.md for game and parent archives. Game files are not supplied.\n')
-    z.writestr('SOURCE-REVISION.txt',ref+'\n')
+    z.writestr('roms/README.txt','See GAMES.md for game and parent archives. No games supplied.\n')
+    z.write(src,src.name,compress_type=zipfile.ZIP_STORED)
 checks=[]
-for p in [src,binfile]:
+for p in [src,win]:
     with zipfile.ZipFile(p) as z:
-        if z.testzip():raise ValueError('ZIP checksum')
+        if z.testzip() or len(set(z.namelist()))!=len(z.namelist()):raise ValueError('ZIP')
         for f in z.namelist():
-            if f.startswith('scratch/'):
-                if p!=src:raise ValueError(f)
-                continue
-            if f.lower().endswith(('.zip','.sav','.fs','.log','.dmp','.pyc','.nv','.rom')):raise ValueError(f)
+            if f.startswith(('runtime/','Saved-Logs/','.git/')) or f.lower().endswith(('.sav','.fs','.log','.dmp','.pyc','.nv','.rom','.pyd','.pdb','.pem','.key')):raise ValueError(f)
+            if f.endswith('.zip') and (p!=win or f!=src.name):raise ValueError(f)
             b=z.read(f).lower()
             for name in [str(ROOT),str(Path.home()),Path.home().name]:
                 if len(name)>=4 and any(name.lower().encode(e) in b for e in ['utf8','utf-16-le']):raise ValueError('personal data '+f)
     checks.append(sha(p)+'  '+p.name)
     print(p.name,p.stat().st_size,flush=True)
-(folder/'SHA256SUMS.txt').write_text('\n'.join(checks)+'\n')
-print(ref,flush=True)
+(out/'SHA256SUMS.txt').write_text('\n'.join(checks)+'\n')
+print(out,ref,flush=True)

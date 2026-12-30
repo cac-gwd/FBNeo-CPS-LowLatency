@@ -3,7 +3,8 @@ import os,sys,time,threading,queue,json,subprocess,socket,ipaddress
 from pathlib import Path
 import direct as net,live
 import games
-from worker import window_settings,import_buttons,migrate
+from preferences import Preferences,language,VOLUMES,index,flag
+from worker import rom_path,window_settings,import_buttons,p1_source,p1_lines
 from diagnostics import summary
 MODES=['stick','keyboard']+['pad'+str(i) for i in range(1,9)]
 JA=['通常のアケコン','キーボード']+[f'パッド {i}' for i in range(1,9)]
@@ -15,8 +16,9 @@ ERR={
  'address':('有効なIPアドレスを手入力してください','Enter a valid numeric IP address'),
  'expired':('招待期限切れ。再発行し時計を確認してください','Invite expired. Check clocks and reissue.'),
  'invite':('招待を再発行してください','Copy a new invitation'),
- 'protocol':('両者ともalpha.4の招待を使用してください','Use alpha.4 on both PCs'),
+ 'protocol':('両者ともalpha.5の招待を使用してください','Use alpha.5 on both PCs'),
  'desync':('同期が一致しないため終了しました','Stopped due to desync'),
+ 'longpath':('ROMフォルダーのパスを短くしてください','Choose a shorter ROM path'),
  'rom':('ROMの不足・内容を確認してください','Check ROM files and contents'),
  'process_exit':('ゲームが予期せず終了しました','Game exited unexpectedly'),
  'local_cancel':('自分の操作で終了しました','Local cancellation'),
@@ -57,14 +59,44 @@ def interfaces():
         result.setdefault(str(ip),item['InterfaceAlias'])
     return result
 
+def shared_path(root):
+    # Use a supported basename in a private directory for the worker's allowlist.
+    return root/'scratch'/'common-p1'/'hsf2j.ini'
+
+def shared_on(root):
+    try:
+        with shared_path(root).open('rb') as f:
+            return f.readline(32).strip()==b'// shared=1'
+    except OSError:
+        return False
+
+def store_shared(root,source,enabled=True):
+    """Snapshot only the 12 P1 bindings. Never retain or edit the source path."""
+    from tempfile import TemporaryDirectory
+    target=shared_path(root)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(dir=target.parent) as tmp:
+        stage=Path(tmp)
+        (stage/'config').mkdir()
+        if import_buttons(stage,None,profile=source)!=12:
+            raise ValueError('profile incomplete')
+        clean=stage/'config/games/hsf2j.ini'
+        data=clean.read_bytes()
+        if len({v.split(b'"')[1] for v in data.splitlines() if v.startswith(b'input')})!=12:
+            raise ValueError('profile duplicate')
+        clean.write_bytes((b'// shared=1\r\n' if enabled else b'// shared=0\r\n')+data)
+        os.replace(clean,target)
+
 def main():
     lib=Path(sys.prefix)/'Library/bin'
     if lib.is_dir():handle=os.add_dll_directory(str(lib))
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
-    root=tk.Tk();root.title('CPS Rollback   •   CPS 17   /   Direct UDP 5   /   alpha.4 RC')
+    root=tk.Tk();root.title('CPS Rollback   •   CPS 17   /   Direct UDP 5   /   alpha.5')
     wrap=ttk.Frame(root,padding=12);wrap.pack(fill='both',expand=True)
-    lang=tk.IntVar(value=0)
+    prefs=Preferences(ROOT,'direct')
+    saved=prefs.settings
+    lang=tk.IntVar(value=int(prefs.english))
     def tr(j,e):return e if lang.get() else j
     labels=[]
     def place(widget,r,c,j,en,n=1):
@@ -78,15 +110,9 @@ def main():
         w.current(i);w.grid(row=r,column=c,padx=4,pady=4,sticky='ew');return w
     def entry(parent,r,c,v,n=1):
         w=ttk.Entry(parent,textvariable=v,width=20);w.grid(row=r,column=c,columnspan=n,padx=4,sticky='ew');return w
-    prefs=ROOT/'scratch/match.json'
     ids=list(games.GAMES)
-    previous='hsf2j';default_delay=0
-    try:
-        if prefs.stat().st_size<256 and '--test' not in sys.argv:
-            p=json.loads(prefs.read_text('utf8'))
-            previous=games.allowed(p['game'])
-            if type(p['delay']) is int and p['delay'] in range(4):default_delay=p['delay']
-    except (OSError,ValueError,TypeError,KeyError):pass
+    previous=prefs.game
+    default_delay=index(saved,'delay',4)
     picker=ttk.Combobox(wrap,state='readonly',width=60,values=ids)
     picker.grid(row=0,column=0,columnspan=3,padx=4,sticky='ew')
     picker.current(ids.index(previous))
@@ -94,27 +120,50 @@ def main():
     from video_options import Options
     def remember(event=None):
         video.refresh()
+        check_input()
         nonlocal pending
         if event:
             pending=None
-            if event.widget==picker:pro.set('')
-        if '--test' in sys.argv:return
-        try:
-            prefs.parent.mkdir(exist_ok=True)
-            prefs.write_text(json.dumps(dict(game=game(),delay=delay.current())),'utf8')
-        except OSError:note.set(tr('設定を保存できません','Could not save settings'))
+        persist()
     picker.bind('<<ComboboxSelected>>',remember)
-    ttk.Checkbutton(wrap,text='English',variable=lang,command=lambda:refresh()).grid(row=0,column=3)
+    languages=language(wrap,lang,lambda:refresh())
     mainpane=ttk.Frame(wrap);mainpane.grid(row=2,column=0,columnspan=4,sticky='ew')
     for i in range(4):wrap.columnconfigure(i,weight=1);mainpane.columnconfigure(i,weight=1)
     note=tk.StringVar(value='CPS   •   UDP  /  IPv4 + IPv6')
     diag={};pending=None;events=queue.Queue();stop=threading.Event();busy=False
     allowed={'127.0.0.1':'Loopback','::1':'Loopback'}
-    rom=tk.StringVar(value=os.environ.get('RB_ROM_DIR',str(ROOT/'roms')))
-    pro=tk.StringVar(value=os.environ.get('RB_P1_PROFILE',''))
+    rom=tk.StringVar(value=prefs.rom)
+    shared=tk.BooleanVar(value=shared_on(ROOT))
     def bindings():
-        if pro.get():os.environ['RB_P1_PROFILE']=pro.get()
+        if shared.get():os.environ['RB_P1_PROFILE']=str(shared_path(ROOT))
         else:os.environ.pop('RB_P1_PROFILE',None)
+    def choose_profile(toggle=False):
+        if busy:return
+        src=shared_path(ROOT)
+        enabled=shared.get() if toggle else True
+        if not toggle or not src.is_file():
+            local=ROOT/'scratch/offline/config/games'
+            selected=filedialog.askopenfilename(title=tr('全ゲームで使う1P設定','Shared P1 bindings'),
+                initialdir=str(local if local.is_dir() else ROOT),filetypes=[('P1','*.ini')])
+            if not selected:
+                shared.set(shared_on(ROOT))
+                return
+            src=Path(selected)
+        try:
+            store_shared(ROOT,src,enabled)
+        except (OSError,ValueError):
+            shared.set(shared_on(ROOT))
+            note.set(tr('保存できません。対応ゲームの1P全12項目を設定した.iniを選んでください。',
+                        'Cannot save. Choose a supported game INI with all 12 P1 bindings.'))
+            return
+        shared.set(enabled)
+        bindings()
+        check_input()
+        if enabled:
+            note.set(tr('共通1Pを保存しました。ゲーム変更後・次回起動時も使用します。',
+                        'Shared P1 saved for all games and future sessions.'))
+        else:
+            note.set(tr('ゲーム別の1P設定を使用します。','Using per-game P1 bindings.'))
     guest=tk.IntVar();ip=tk.StringVar(value='127.0.0.1');port=tk.StringVar(value='38720')
     here=tk.StringVar(value='127.0.0.1')
     def notify(kind):
@@ -122,55 +171,82 @@ def main():
         if kind=='rom':msg+='  '+' + '.join(games.archives(game()))
         note.set(msg)
     def romdir():
-        folder=Path(rom.get()).resolve()
+        folder=Path(rom.get().strip().strip('"')).resolve()
         try:absent=games.missing_parts(folder,game())
         except (OSError,games.zipfile.BadZipFile):raise net.Invalid('rom') from None
         if absent:
             if '--test' not in sys.argv:
                 messagebox.showerror('ROM',tr('不足または版違い','Missing or wrong revision')+'\n'+' + '.join(games.archives(game()))+'\n'+', '.join(absent[:8])+(' …' if len(absent)>8 else ''))
             raise net.Invalid('rom')
+        try:rom_path(folder)
+        except ValueError:raise net.Invalid('longpath') from None
         return folder
+    offline_process=None
     def offline():
+        nonlocal offline_process
         if busy:return
+        if offline_process and offline_process.poll() is None:
+            note.set(tr('オフラインのゲームは既に起動中です。','An offline game is already open.'))
+            return
         try:
+            persist()
             folder=romdir()
             path=ROOT/'scratch'/'offline'
             (path/'config').mkdir(parents=True,exist_ok=True)
             exe=path/'fbneo64.exe'
             if not exe.exists():os.link(ROOT/'fbneo64.exe',exe)
             if not exe.samefile(ROOT/'fbneo64.exe'):raise net.Invalid('build')
-            ini=(ROOT/'cps-low-latency/fbneo64.ini').read_text().replace('roms/',('../../roms/' if folder==(ROOT/'roms').resolve() else folder.as_posix()+'/'))
+            ini=(ROOT/'cps-low-latency/fbneo64.ini').read_text().replace('roms/','../../roms/')
             ini+=window_settings(ROOT)
             (path/'config/fbneo64.ini').write_text(ini,encoding='utf8')
             if not (path/'config/games'/(game()+'.ini')).exists():
                 bindings()
                 import_buttons(path,folder,game=game())
-            subprocess.Popen([exe,game(),'-w'],cwd=path,env=dict(os.environ,FBNEO_D3D11_SAME_RUN_PRESENT='1'))
+            offline_process=subprocess.Popen([exe,game(),'-w'],cwd=path,env=dict(os.environ,RB_ROM_PATH_W=rom_path(folder),RB_VOLUME=volume.get(),FBNEO_D3D11_SAME_RUN_PRESENT='1'))
+            def after_offline(process):
+                if process.poll() is None:root.after(750,after_offline,process)
+                else:check_input()
+            root.after(750,after_offline,offline_process)
             note.set(tr('F5で1Pを設定し、ゲーム画面を移動して通常終了。次の対戦に反映します。','Set P1 with F5, position the game window and exit normally to save.'))
         except Exception as e:notify(reason(e))
     def transfer():
         if busy:return
-        selected=filedialog.askopenfilename(title=tr('旧版の Friend.cmd を選択','Select previous Friend.cmd'),filetypes=[('Friend.cmd','Friend.cmd')])
+        if offline_process and offline_process.poll() is None:
+            note.set(tr('先にオフラインのゲームを終了してください。','Close the offline game before importing.'))
+            return
+        from transfer_settings import Plan,choose as select_items
+        selected=filedialog.askopenfilename(title=tr('設定済みの旧版の Friend.cmd を選択','Select the configured older Friend.cmd'),filetypes=[('Friend.cmd','Friend.cmd')])
         if not selected:return
         try:
-            count,position=migrate(Path(selected).parent)
-            note.set(tr(f'1P {count}項目を取込。位置・倍率の取込 {int(position)}件。既存設定は保持しました。',f'Imported {count} P1 keys, {int(position)} placement profile. Kept existing settings.'))
-        except OSError:notify('profile')
-    def settings(visible):
-        if busy:return
-        for w in peer_fields:
-            if visible:w.grid_remove()
-            else:w.grid()
-        if visible:
-            note.set(tr('入力・音量・ROMを設定したら「オンライン対戦」で戻ります。','Select Online to return to the match screen.'))
-            folderbox.focus_set()
-        else:note.set(tr('接続先を確認してから対戦を開始してください。','Verify the endpoint before starting.'))
-    button(wrap,1,0,'オフライン・F5ボタン設定','Offline / F5 buttons',offline)
-    button(wrap,1,1,'オンライン対戦','Online',lambda:settings(False))
+            old=Path(selected).resolve().parent
+            if old.samefile(ROOT):
+                note.set(tr('これは起動中の版です。引き継ぎ元の Friend.cmd を選んでください。','Select Friend.cmd in the old folder, not this one.'))
+                return
+            plan=Plan(old,ROOT,video.screens)
+            if not plan.changes and not plan.optional:
+                note.set(tr('既に同じ設定です。','Settings already match.') if plan.same and not plan.invalid else
+                         tr('引き継げる設定がありません。F5設定済みの旧版を選んでください。','No settings to import. Choose an older installation configured with F5.'))
+                return
+            selected=select_items(root,plan,tr)
+            if not selected:return
+            backed=plan.apply(selected)
+            if 'rom' in selected:rom.set(plan.optional['rom'])
+            if 'volume' in selected:volume.current(VOLUMES.index(plan.optional['volume']))
+            if 'view' in selected:video.current=None;video.refresh()
+            shared.set(shared_on(ROOT));bindings()
+            check_input()
+            text=tr('引き継ぎ完了。','Import complete. ')
+            if backed:text+=tr('更新前の設定は scratch/import-backups に保存しました。','Backup saved in scratch/import-backups.')
+            if shared.get() and 'buttons' in selected and 'shared' not in selected:
+                text+=tr('対戦では共通1Pが優先されます。','Shared P1 still takes precedence online.')
+            note.set(text)
+            persist()
+        except (OSError,ValueError):
+            note.set(tr('引き継ぎを完了できません。ファイルと保存先、バックアップを確認してください。','Import incomplete. Check files, write access and backups.'))
+    button(wrap,1,0,'オフライン（F5でボタン設定）','Offline (F5 to set buttons)',offline,2)
     button(wrap,1,2,'対戦手順','Quick guide',lambda:messagebox.showinfo('Friend',tr(
         '① ROMを選び、初回はオフラインでF5の1Pを設定して終了。\n② 双方で自分の接続元を確認。ホストが招待を作成し、ゲストが貼り付けます。\n③ 双方で通信確認を押し、ホストが承認。終了後に匿名診断を保存。\n詳細は README-ja.md をご覧ください。',
-        'Select ROMs, set P1 offline with F5 and exit. Check local addresses. Host copies the private invite, guest pastes it. Both select Test & play. Host approves. Save diagnostics after play. See README.md.')))
-    button(wrap,1,3,'設定','Settings',lambda:settings(True))
+        'Select ROMs, set P1 offline with F5 and exit. Check local addresses. Host copies the private invite, guest pastes it. Both select Test & play. Host approves. Save diagnostics after play. See README.md.')),2)
     m=mainpane
     place(ttk.Radiobutton(m,variable=guest,value=0,command=lambda:role()),0,0,'ホスト','Host')
     place(ttk.Radiobutton(m,variable=guest,value=1,command=lambda:role()),0,1,'ゲスト','Guest')
@@ -193,30 +269,77 @@ def main():
     label(m,5,0,'招待にはIPと一時鍵が含まれます。信頼できる相手だけに個別に送り、公開しないでください。','Invites contain your IP and a temporary key. Share only with a trusted friend in private.',4)
     label(m,6,0,'対戦約30分・招待10分1回限り。倍率変更はオフラインで。','Play ~30 min. Invite 10 min, one use. Resize offline.',4)
     label(m,7,0,'ROMフォルダー','ROM folder')
-    folderbox=entry(m,7,1,rom,2)
-    button(m,7,3,'選択','Browse',lambda:rom.set(filedialog.askdirectory() or rom.get()))
+    entry(m,7,1,rom,2).bind('<FocusOut>',lambda e:persist())
+    button(m,7,3,'選択','Browse',lambda:(rom.set(filedialog.askdirectory() or rom.get()),persist()))
     label(m,8,0,'自分の入力','Input device')
-    mine=choose(m,8,1,JA)
-    button(m,8,2,'1P設定を選ぶ (.ini)','Choose P1 profile (.ini)',lambda:pro.set(filedialog.askopenfilename(filetypes=[('P1','*.ini')]) or pro.get()),2)
+    mine=choose(m,8,1,JA,index(saved,'input',len(JA)))
+    button(m,8,2,'1P設定を選ぶ (.ini)','Choose P1 (.ini)',choose_profile)
+    place(ttk.Checkbutton(m,variable=shared,command=lambda:choose_profile(True)),8,3,'共通1Pを使う','Use shared P1')
+    status=ttk.Label(m,wraplength=630)
+    status.grid(row=11,column=0,columnspan=4,sticky='w',padx=4,pady=2)
+    def check_input(event=None):
+        if busy:return True
+        mode=MODES[mine.current()]
+        ok=True
+        warn=False
+        if mode=='keyboard':
+            text=tr('キーボードは1P設定の選択不要です。','Keyboard needs no P1 profile.')
+        else:
+            source=p1_source(ROOT,game(),shared_path(ROOT) if shared.get() else None)
+            try:rows=p1_lines(source)
+            except (OSError,ValueError):rows=[]
+            sticks=sum(0x4000<=int(r.split()[-1],16)<0x8000 for r in rows)
+            if not rows:
+                ok=False
+                text=tr('2P側も自分の1P設定が必要です。オフラインでF5設定後に終了するか、1P設定を選んでください。',
+                        'Both seats need local P1 controls. Set P1 offline with F5 and exit, or choose a P1 file.')
+            elif mode.startswith('pad') and sticks!=12:
+                ok=False
+                text=tr('パッド指定には1Pの12項目すべてをパッドに割り当ててください。','Pad selection needs all 12 P1 controls mapped to a pad.')
+            elif not sticks:
+                warn=True
+                text=tr('1Pにアケコンの割り当てがありません。F5で設定するか、旧版から引き継いでください。',
+                        'No stick buttons in P1. Configure with F5 or import your previous bindings.')
+            else:
+                src=tr('共通1P','Shared P1') if shared.get() else source.stem+' / 1P'
+                warn=len(rows)!=12
+                text=tr(f'対戦時は {src} を使用（{len(rows)}/12）。2P側も選び直す必要はありません。',
+                        f'Online controls use {src} ({len(rows)}/12) for either seat. No need to reselect.')
+        status.configure(text=text,foreground='#934000' if warn or not ok else '#21536b')
+        return ok
+    mine.bind('<<ComboboxSelected>>',check_input)
+    def refocus(event):
+        if event.widget==root:check_input()
+    root.bind('<FocusIn>',refocus,add='+')
     label(m,9,0,'音声保留 (F)','Audio hold (F)')
-    hold=choose(m,9,1,[0,1,2,3])
-    label(m,9,2,'音量 (%)','Volume (%)')
-    volume=choose(m,9,3,[0,2,5,10,15,20,30,50,75,100],3)
+    hold=choose(m,9,1,[0,1,2,3],index(saved,'hold',4))
+    label(m,9,2,'起動時の音量 (%)','Start volume (%)')
+    volume=choose(m,9,3,VOLUMES,prefs.volume)
     label(m,10,0,'対戦中の情報','In-game stats')
-    stats=choose(m,10,1,['OFF','簡易 Basic','詳細 Full'],2)
+    stats=choose(m,10,1,['OFF','Basic','Full'],index(saved,'stats',3,2))
     button(m,10,2,'匿名診断を保存','Save diagnostics',lambda:save(),2)
-    go=button(m,11,0,'通信確認 → 対戦開始','Test & play',lambda:start(),2)
-    button(m,11,2,'切断・キャンセル','Disconnect / cancel',stop.set,2)
     button(m,12,0,'旧版の設定を引き継ぐ（旧 Friend.cmd を選択）','Import settings from previous Friend.cmd',transfer,4)
-    autosave=tk.BooleanVar(value=True)
-    fullcopy=tk.BooleanVar(value=False)
+    autosave=tk.BooleanVar(value=flag(saved,'autosave',True))
+    fullcopy=tk.BooleanVar(value=flag(saved,'fullcopy'))
     place(ttk.Checkbutton(m,variable=autosave),14,0,'終了時に匿名ログ保存','Auto-save local log',2)
     force=place(ttk.Checkbutton(m,variable=fullcopy),14,2,'CPS3 全量保存（診断用）','CPS3 full copy (diagnostic)',2)
     video=Options(m,13,game,lambda:not lang.get())
-    peer_fields=[v for v in m.winfo_children() if int(v.grid_info()['row'])<7 or int(v.grid_info()['row'])==11]
     qline=tk.StringVar()
-    ttk.Label(wrap,textvariable=qline,wraplength=660).grid(row=3,column=0,columnspan=4,pady=5)
-    ttk.Label(wrap,textvariable=note,wraplength=660).grid(row=4,column=0,columnspan=4,pady=5)
+    ttk.Label(wrap,textvariable=qline,wraplength=660).grid(row=3,column=0,columnspan=4,pady=(6,0))
+    ttk.Label(wrap,textvariable=note,wraplength=660).grid(row=4,column=0,columnspan=4,pady=2)
+    # Keep primary controls outside the match-time input lock.
+    from tkinter import font
+    bold=font.nametofont('TkDefaultFont').copy()
+    bold.configure(weight='bold')
+    ttk.Style(root).configure('Match.TButton',font=bold,padding=(6,7))
+    wrap.rowconfigure(5,weight=1,minsize=bold.metrics('linespace'))
+    ttk.Separator(wrap).grid(row=5,column=0,columnspan=4,sticky='ew',padx=4)
+    actions=ttk.Frame(wrap)
+    actions.grid(row=6,column=0,columnspan=4,sticky='ew')
+    for c in range(2):actions.columnconfigure(c,weight=1,uniform='action')
+    go=button(actions,0,0,'通信確認 → 対戦開始','Test & play',lambda:start())
+    cancel=button(actions,0,1,'切断・キャンセル','Disconnect / cancel',stop.set)
+    for b in (go,cancel):b.configure(style='Match.TButton')
     def refresh():
         video.refresh()
         idx=picker.current()
@@ -225,12 +348,25 @@ def main():
         picker.current(idx)
         for widget,j,e in labels:widget.configure(text=tr(j,e))
         i=mine.current();mine.configure(values=tr(JA,EN));mine.current(i)
+        i=stats.current();stats.configure(values=tr(['OFF','簡易','詳細'],['OFF','Basic','Full']));stats.current(i)
+        check_input()
+    def persist(*args):
+        if busy:return
+        try:
+            values=dict(game=game(),delay=delay.current(),input=mine.current(),hold=hold.current(),
+                        stats=stats.current(),autosave=autosave.get(),fullcopy=fullcopy.get(),
+                        guest=bool(guest.get()),seat=seat.current(),family=family.current())
+            if port.get().isascii() and port.get().isdigit() and len(port.get())<=5 and 1024<=int(port.get())<=65535:
+                values['port']=int(port.get())
+            prefs.save(rom.get(),int(volume.get()),lang.get(),**values)
+        except (ValueError,OSError):note.set(tr('設定を保存できません','Could not save settings'))
     def options():
         ver=4+2*family.current()
         nic.configure(values=[s for s in allowed if net.address(s).version==ver])
     def role():
         nonlocal pending
-        pending=None;seat.current(guest.get())
+        pending=None
+        if not busy:seat.current(guest.get())
         copy.configure(state='disabled' if guest.get() else 'normal')
         paste.configure(state='normal' if guest.get() else 'disabled')
     def scan():
@@ -272,7 +408,6 @@ def main():
             t=net.Ticket.read(root.clipboard_get().strip())
             family.current(int(net.address(t.ip).version==6));options()
             if net.address(here.get()).version!=net.address(t.ip).version:here.set('::1' if family.current() else '127.0.0.1')
-            if game()!=t.game:pro.set('')
             picker.current(ids.index(t.game))
             ip.set(t.ip);port.set(str(t.port));seat.current(1-t.seat);delay.current(t.delay);pending=t;remember()
             note.set(tr('自分の接続元IPを選び、招待内容を確認してください','Select your bind address and verify the invitation.'))
@@ -290,7 +425,14 @@ def main():
         nonlocal busy,pending,lockable
         if busy:return
         try:
+            persist()
             if not pending:raise net.Invalid('invite')
+            if offline_process and offline_process.poll() is None:
+                note.set(tr('ボタン設定を反映するため、先にオフラインのゲームを終了してください。','Exit the offline game to save controls before connecting.'))
+                return
+            if not check_input():
+                messagebox.showwarning(tr('自分のボタン設定','Local controls'),status.cget('text'),parent=root)
+                return
             t=pending.check();addr=check(t);g=guest.get()
             os.environ['RB_ROM_DIR']=str(romdir())
             bindings()
@@ -372,9 +514,22 @@ def main():
     def close():
         stop.set()
         if busy:root.after(200,close)
-        else:root.destroy()
+        else:
+            persist()
+            root.destroy()
     root.protocol('WM_DELETE_WINDOW',close)
-    role();options();refresh();pump()
+    guest.set(int(flag(saved,'guest')))
+    family.current(index(saved,'family',2))
+    change();role()
+    seat.current(index(saved,'seat',2,guest.get()))
+    n=saved.get('port')
+    if type(n) is int and 1024<=n<=65535:port.set(str(n))
+    refresh();pump()
+    root.bind('<<ComboboxSelected>>',persist,add='+')
+    for variable in (autosave,fullcopy,guest):
+        variable.trace_add('write',lambda *a:root.after_idle(persist))
+    root.update_idletasks()
+    root.minsize(root.winfo_reqwidth(),root.winfo_reqheight())
     if '--test' in sys.argv:
         # Exercise actual UI callbacks without touching the user's clipboard.
         import tempfile
@@ -387,8 +542,14 @@ def main():
                 else:raise AssertionError('missing ROM check')
 
         rom.set(original)
-        settings(True);root.update();assert not go.winfo_ismapped()
-        settings(False);root.update();assert go.winfo_ismapped()
+        for en in (0,1,0):
+            lang.set(en);refresh();root.update()
+            assert all(w.winfo_ismapped() for w in (nic,remote,mine,stats,force,video.pick,go,cancel))
+            assert go.winfo_rooty()>force.winfo_rooty()+force.winfo_height()
+            assert cancel.winfo_rooty()==go.winfo_rooty()
+            assert abs(go.winfo_width()-cancel.winfo_width())<=1
+            assert go.winfo_rooty()+go.winfo_height()<=root.winfo_rooty()+root.winfo_height()
+        cancel.invoke();assert stop.is_set();stop.clear()
         clip=[]
         root.clipboard_clear=clip.clear;root.clipboard_append=clip.append;root.clipboard_get=lambda:clip[0]
         messagebox.askokcancel=lambda *a:True

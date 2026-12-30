@@ -2,6 +2,29 @@
 #include "burner.h"
 #include "burn_hdd.h"
 
+#ifdef _UNICODE
+INT32 ZipOpenWide(const wchar_t* stem);
+#endif
+static INT32 OpenRomArchive(const TCHAR* stem)
+{
+#ifdef _UNICODE
+	if (!stem || wcslen(stem) >= MAX_PATH - 4) return 1;
+	for (const wchar_t* p = stem; *p; ++p) {
+		if (*p > 127) {
+            wchar_t path[MAX_PATH];
+            wcscpy(path, stem);
+            wcscat(path, L".zip");
+            if (GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES) return ZipOpenWide(stem);
+            // Keep the original 7z route for representable paths.
+            int bytes = WideCharToMultiByte(CP_ACP, 0, stem, -1, NULL, 0, NULL, NULL);
+            if (bytes <= 0 || bytes > MAX_PATH - 4) return 1;
+            break;
+        }
+	}
+#endif
+	return ZipOpen(TCHARToANSI(stem, NULL, 0));
+}
+
 // same search as BurnHDDOpen(): <hdd path><romset>/ then <hdd path><parent>/
 static bool BzipHDDPresent()
 {
@@ -661,7 +684,7 @@ static INT32 __cdecl BzipBurnLoadRom(UINT8* Dest, INT32* pnWrote, INT32 i)
 		nCurrentZip = -1;
 
 		const TCHAR* pszBzipName = (nWantZip < BZIP_MAX) ? szBzipName[nWantZip] : _SubDirsZip.pszZipName[nWantZip - BZIP_MAX];
-		if (ZipOpen(TCHARToANSI(pszBzipName, NULL, 0))) {
+		if (OpenRomArchive(pszBzipName)) {
 			return 1;
 		}
 		nCurrentZip = nWantZip;
@@ -910,7 +933,7 @@ INT32 BzipOpen(bool bootApp)
 
 			if (pSlot == NULL) {
 				struct ZipEntry* pNew = NULL; INT32 nNew = 0;
-				if (ZipOpen(TCHARToANSI(pszBzipName, NULL, 0)) == 0) {
+				if (OpenRomArchive(pszBzipName) == 0) {
 					if (ZipGetList(&pNew, &nNew) != 0) { pNew = NULL; nNew = 0; }
 				}
 				ZipClose();
@@ -929,7 +952,7 @@ INT32 BzipOpen(bool bootApp)
 				bListBorrowed = true;
 				bHaveList = true;
 			}
-		} else if (ZipOpen(TCHARToANSI(pszBzipName, NULL, 0)) == 0) {	// Open the rom zip file
+		} else if (OpenRomArchive(pszBzipName) == 0) {	// Open the rom zip file
 			ZipGetList(&List, &nListCount);								// Get the list of entries
 			bHaveList = true;
 		}

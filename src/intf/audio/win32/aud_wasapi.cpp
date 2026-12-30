@@ -362,7 +362,8 @@ static int WasapiOpenStream()
     rbActive=GetEnvironmentVariableA("RB_LAB",NULL,0)!=0 || GetEnvironmentVariableA("RA_DISPLAY_TRACE",NULL,0)!=0;
     char level[8]={};
     DWORD len=GetEnvironmentVariableA("RB_VOLUME",level,sizeof(level));
-    if(rbActive && len && len<sizeof(level)){
+    // Launcher volume also applies to an ordinary offline game.
+    if(len && len<sizeof(level)){
         int v=atoi(level);
         if(v>=0 && v<=100) { rbLevel=v/100.0f; quietTest=true; }
     }
@@ -504,9 +505,11 @@ static HRESULT WasapiWriteSeg()
 		return hr;
 	}
 
-	WasapiConvert(pData, nAudNextSound, nAudSegLen);
+	// Mute only the device output. Preserve generated PCM and the playback clock.
+	const bool mute = quietTest && rbLevel == 0.0f;
+	if (!mute) WasapiConvert(pData, nAudNextSound, nAudSegLen);
 
-	HRESULT result=pRenderClient->ReleaseBuffer(nAudSegLen, 0);
+	HRESULT result=pRenderClient->ReleaseBuffer(nAudSegLen, mute ? AUDCLNT_BUFFERFLAGS_SILENT : 0);
     if(rbActive){
         if(FAILED(result)) rbErrors++;
         else {rbWrites++;rbHash=crc32(0,(UINT8*)nAudNextSound,nAudSegLen*4);}

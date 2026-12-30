@@ -1059,6 +1059,7 @@ int ProcessCmdLine()
 			szName[0] = 0;
 		} else {
 			nOpt1Size++;
+			if (nOpt1Size - 2 >= MAX_PATH) return 1;
 			_tcsncpy(szName, szCmdLine + 1, nOpt1Size - 2);
 			szName[nOpt1Size - 2] = 0;
 		}
@@ -1068,6 +1069,7 @@ int ProcessCmdLine()
 		while (szCmdLine[nOpt1Size] != _T(' ') && nOpt1Size < nLen) {
 			nOpt1Size++;
 		}
+		if (nOpt1Size >= MAX_PATH) return 1;
 		_tcsncpy(szName, szCmdLine, nOpt1Size);
 		szName[nOpt1Size] = 0;
 	}
@@ -1228,8 +1230,8 @@ int ProcessCmdLine()
 		}
 	}
 
-	if ((_tcsicmp(&szName[_tcslen(szName) - 4], _T(".cue")) == 0) ||
-		(_tcsicmp(&szName[_tcslen(szName) - 4], _T(".chd")) == 0)) {
+	if (_tcslen(szName) >= 4 && ((_tcsicmp(&szName[_tcslen(szName) - 4], _T(".cue")) == 0) ||
+		(_tcsicmp(&szName[_tcslen(szName) - 4], _T(".chd")) == 0))) {
 		// Neogeo CD Handling
 		_tcscpy(CDEmuImage, szName);
 		_tcscpy(szName, _T("neocdz"));
@@ -1564,9 +1566,24 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int nShowCmd
 		InitCommonControlsEx(&initCC);
 	}
 
+#ifdef _UNICODE
+	// Some CRTs truncate the executable name in the ANSI WinMain argument
+	// when an unquoted path contains multibyte characters. Skip argv[0] in
+	// UTF-16, retaining the original quoting of all game arguments.
+	const WCHAR* args = GetCommandLineW();
+	bool quoted = false;
+	while (*args && (quoted || *args > L' ')) {
+		if (*args == L'"') quoted = !quoted;
+		++args;
+	}
+	while (*args && *args <= L' ') ++args;
+	if (wcslen(args) >= sizeof(szCmdLine) / sizeof(szCmdLine[0])) return 1;
+	wcscpy(szCmdLine, args);
+#else
 	if (lpCmdLine) {
 		_tcscpy(szCmdLine, ANSIToTCHAR(lpCmdLine, NULL, 0));
 	}
+#endif
 
 	if (!(AppInit())) {							// Init the application
 		if (bAlwaysCreateSupportFolders) CreateSupportFolders();

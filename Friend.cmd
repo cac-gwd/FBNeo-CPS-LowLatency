@@ -16,6 +16,11 @@ set "RB_MEASURE_STATE="
 set "RA_DISPLAY_TRACE="
 set "RA_HIDE_BOT="
 set "RB_GAME="
+if not exist "runtime\python.exe" (
+  echo First run Setup-Python.cmd - see README-ja.md or README.md.
+  pause
+  exit /b 1
+)
 ".\runtime\python.exe" -I -B -X utf8 front.py
 if errorlevel 1 (
   echo Launch failed. See README.md / README-ja.md and check the Microsoft VC++ x64 runtime.

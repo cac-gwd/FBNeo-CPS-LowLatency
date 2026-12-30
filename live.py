@@ -406,7 +406,7 @@ def run_peer(w,sock,key,role,delay,n,auto,cfg,ch):
         failures,drawn=struct.unpack_from('<II',w.buf,56)
         final_data=final_metrics()
         active,why,when,crc_id,scans=struct.unpack_from('<5I',w.buf,640*4)
-        final_data.update(build='alpha.4-rc1',storage='watch' if active and scans else 'full',
+        final_data.update(build='alpha.5',storage='watch' if active and scans else 'full',
             crc_mode=crc_id,watch_scans=scans,watch_fallback=int(bool(why)),
             fallback_reason=('none','layout','allocation','query','address','reset')[why] if why<=5 else 'unknown',
             fallback_frame=when if why else None)

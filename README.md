@@ -1,20 +1,48 @@
-# CPS 17 direct play • v0.3.0-alpha.4 candidate
+# CPS 17 low-latency play • v0.3.0-alpha.5
 
-Independent noncommercial Windows x64 test build. Hold distribution until the corresponding changes are public and all terms have been met. Keep both ZIPs, SHA256SUMS.txt, the matching SOURCE-REVISION.txt and [notices](NOTICES.md) together. See [build steps](BUILD.md), [games](GAMES.md) and [日本語](README-ja.md).
+[日本語](README-ja.md) · [17 games and settings](GAMES.md) · [Changes](CHANGELOG.md) · [Build](BUILD.md) · [Terms](NOTICES.md)
 
-1. Both players extract the same build to separate writable NTFS folders. Keep previous versions. Windows x64, D3D11, WASAPI and the Microsoft Visual C++ x64 runtime are required. Python is included. Put your own archives in roms (start with hsf2j.zip and hsf2.zip). No games are provided or sent.
-2. Run Friend.cmd, select English. Import settings from a previous Friend.cmd or open Offline, press F5, set P1 coin, start, directions and six buttons on each PC, exit normally. Select Saved stick for either seat. Game-specific profiles take precedence over the hsf2j fallback.
-3. Use direct IPv4 or IPv6. Select your local interface. Host enters the reachable address and UDP port 38720, shares a single-use invitation privately, then starts Test & play. Invite contains an IP and a temporary key. Avoid clipboard sync. Guest pastes, verifies both addresses and starts Test & play. Host approves the expected peer only. Verify quality before starting. No relay. Keep any host network permissions narrow and remove them after testing.
-4. For HSF2J try 2F run-ahead, 0F input delay, 0F audio hold and borderless. Each player may reduce prediction separately. Try 1F or 0F for visual corrections. Try 1F input delay for unstable links. Start CPS3 at 0F. No automatic adjustment. Real Internet play on this build remains unverified.
-5. Disconnect or wait for the session limit (about 30 minutes). Save both diagnostic JSON files before a new invitation or exit. Place paired files in 04-Logs and run Compare-Logs.cmd. To revert, both exit and run the previous build from its own folder.
+Unofficial noncommercial Windows x64 derivative of FBNeo. A dedicated launcher focuses on 17 Japanese CPS1/2/3 revisions, offline play and direct rollback matches with a trusted peer. No matchmaking, relay or official support.
 
-## Experimental source snapshot
+## Install once
 
-This branch tracks the source for a private Windows x64 test. It does not distribute a playable build, ROMs, or a relay service. Changes since alpha.3 and the match between this checkout and the complete source package are documented in [CHANGELOG.md](CHANGELOG.md). A GitHub source download does not contain the third-party archives included with the separate companion source ZIP. See [component terms](NOTICES.md) and the [original license](src/license.txt).
+1. Verify CPS17-alpha.5-win64.zip against SHA256SUMS.txt. Extract everything to a new short writable local NTFS path. Keep older builds separate. Leave the included matching source ZIP compressed.
+2. Personally download the [official Python x64 ZIP](https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.zip). Put python-3.14.11-amd64.zip beside Setup-Python.cmd without renaming or extracting it. Installers, other versions and embeddable packages will fail verification.
+3. Run Setup-Python.cmd. Windows PowerShell 5.1 and .NET verify SHA-256 and create an isolated runtime here. No admin or system Python changes are needed. After “Setup complete” you may move the Python ZIP away. Setup refuses to replace runtime. Retry in a fresh folder if necessary.
+4. Requires D3D11, WASAPI and the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). Supply your own lawful game and parent ZIPs in roms, for example hsf2j.zip and hsf2.zip. No games, BIOS or game transfer included.
 
-Run-ahead changes the local picture only. A predicted action can be corrected even if all confirmed hashes agree. Audio already submitted to the device cannot be recalled. A player who reaches a frame boundary earlier may need to predict further. This can affect either seat. Sound or picture differences do not by themselves diagnose desynchronization. Compare both players' logs before changing settings.
+## Language and saved settings
 
-## Alpha 4
-Use the same alpha.4 kit on both PCs. Old invites are rejected. Borderless and monitor preferences are shared unless overridden for a game. Simulate.cmd is loopback only, with editable RTT from 0 to 200 ms. Direct matches never inherit it. Match summaries are saved locally to Saved-Logs on exit from play unless unchecked. Manual export remains available. Pair the two seat files in 04-Logs.
+Setup progress follows the preferred Windows language, with Japanese for Japanese and English otherwise. **The launcher opens in English on first use.** Run `Friend.cmd` and select **日本語** from the top-right **English** menu to switch to Japanese.
 
-For CPS3 try 1F only after checking performance. Keep full copy unchecked for automatic write tracking. Check storage=watch, watch_scans>0 and watch_fallback=0. A switch to full reports fallback_reason and fallback_frame. Present intervals are software timestamps, not pixel latency. The 108,000-frame cap remains.
+- `Friend.cmd` and `Simulate.cmd` share the language, ROM folder and volume. Use Browse to select an external directory. Short local ZIP paths can contain Japanese characters with or without spaces.
+- Volume changes take effect **the next time a game starts**. Set 0% to mute offline and online play. System volume is unchanged.
+- Each launcher remembers its own game, input device, input delay and audio hold. Start a game or close the launcher normally to save under `scratch`. Addresses and invitations are excluded. Keep settings and backups private.
+- Enable **Borderless fullscreen** for a frameless match, or disable it to play in a window. To override the common settings, check **Set fullscreen/windowed mode and monitor for this game only** before selecting the mode and monitor. Unchecking restores the common settings. Run-ahead is always per game.
+
+## Play offline and configure controls
+
+You can import settings first if you have an older installation. Otherwise choose a game, select **Offline (F5 to set buttons)** and press F5. Bind P1 coin, start, four directions and six attacks on each PC, including the guest playing P2. Check your buttons and volume, adjust window placement and exit normally.
+
+- Both seats use local P1 controls. If the status under the input section shows the intended profile, neither player needs to click Choose P1. Check the actual device offline.
+- Close offline play. Select Import settings from previous Friend.cmd, choose the old configured launcher and check the items to import. You can select per-game P1 bindings even if the first offline launch has already created defaults. Groups replacing existing files start unchecked. Replaced files are backed up under scratch/import-backups. The old installation is unchanged.
+- Import requires all 12 P1 bindings per title and keeps local P2 and game settings. Shared P1, window placement, display and run-ahead settings, ROM location and volume can also be selected when available. ROMs, addresses and invitations are never copied. Enabled shared P1 takes priority online.
+- With Saved stick, use Choose P1 (.ini) once on a configured game file under scratch/offline/config/games. Use shared P1 saves a snapshot of all 12 bindings across games, invitations and restarts. Select again after changes with F5. Existing offline game files stay intact.
+- Uncheck to use individual profiles with hsf2j as fallback. Keyboard mode ignores shared P1. Check your buttons before connecting.
+
+## Connect directly
+
+1. Use identical alpha.5 packages. Older invites are rejected. Select your local bind address and IPv4 or IPv6. Start with delay and audio hold at 0F. Choose run-ahead locally per game.
+2. Host chooses the game, seat, reachable host address and UDP port (default 38720). IPv4 NAT may require forwarding to the host PC. Check inbound rules for this copy of runtime/python.exe, restricted to the expected peer and port. IPv6 needs reachable addresses and appropriate inbound rules. Double NAT and carrier NAT can prevent direct play. Never disable the firewall.
+3. Host creates a single-use invitation valid for ten minutes. Send privately to a trusted peer. It contains an IP and temporary key. Avoid public posts and clipboard sync. Guest pastes, verifies the selected game, endpoint and seat. Both use **Test & play** at the bottom. Host approves only the intended peer. Confirm the connection report.
+4. Use Disconnect / cancel to leave. Sessions end at 108,000 frames (about 30 minutes). Create and paste a fresh invite for each rematch. Auto-save local log or save manually. Put both Saved-Logs JSONs for the same match_id into 04-Logs and run Compare-Logs.cmd. No automatic upload. Never share private settings or invitations.
+
+## Performance and limits
+
+Borderless D3D11 with VSync off and queue depth one reduces display waiting. Tearing is possible. Display and monitor preferences are shared unless overridden per game. Each player controls run-ahead independently. Simulate.cmd is for localhost. Its artificial RTT never applies to Friend.cmd.
+
+Missing remote inputs are predicted and corrected by replaying up to eight frames. Run-ahead renders future video and restores the ordinary state. Motion may be corrected and video can lead audio. CPS3 automatically tracks writes where available with full snapshots as fallback. Full mode is for diagnosis. Check storage=watch, positive watch_scans and watch_fallback=0 in logs.
+
+Earlier alpha.4 Internet play on two PCs was reported smooth with both players at 1F for all three SFIII games and 2F for Hyper SFII. Start CPS3 at 0F. Try 1F with sufficient headroom and revert only on the slower PC if needed. Results depend on hardware and network.
+
+Noncommercial only. Publish changes and include matching sources and verbatim terms. No fundraising. Never redistribute your configured folder or downloaded runtime.

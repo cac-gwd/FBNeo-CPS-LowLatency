@@ -8,6 +8,12 @@ K.CreateEventW.restype=c.c_void_p
 K.CreateEventW.argtypes=[c.c_void_p,c.c_int,c.c_int,c.c_wchar_p]
 K.WaitForSingleObject.argtypes=[c.c_void_p,c.c_uint]
 K.SetEvent.argtypes=K.CloseHandle.argtypes=[c.c_void_p]
+def rom_path(folder):
+    # Pass Unicode directly. Never put user input into a line-oriented INI.
+    path=folder.resolve(strict=True).as_posix().rstrip('/')+'/'
+    if len(path.encode('utf-16-le'))//2>=228:raise ValueError('ROM path too long')
+    return path
+
 def window_settings(root):
     """Carry over only FBNeo's local window placement, never the complete offline INI."""
     import re
@@ -35,17 +41,23 @@ def window_settings(root):
             out+='\nnWindowPosX %d\nnWindowPosY %d\n'%(x,y)
     return out
 
+def p1_source(root,game,profile=None):
+    if profile is not None:return Path(profile)
+    source=root/'scratch/offline/config/games'/(catalog.allowed(game)+'.ini')
+    return source if source.is_file() else source.with_name('hsf2j.ini')
+
+def p1_lines(source):
+    import re
+    if not source.is_file() or source.name.lower() not in {name+'.ini' for name in catalog.GAMES} or source.stat().st_size>1024*1024:return []
+    pattern=rb'input[ \t]+"P1 (?:Coin|Start|Up|Down|Left|Right|(?:Weak|Medium|Strong) (?:Punch|Kick))"[ \t]+switch[ \t]+0x[0-9a-fA-F]{1,4}'
+    lines=[l.strip() for l in source.read_bytes().splitlines() if re.fullmatch(pattern,l.strip())]
+    return lines
+
 def import_buttons(d,rom,mode="stick",game="hsf2j",profile=None):
     # Only import the local player's digital bindings, never machine settings.
     import re
-    source=ROOT/'scratch/offline/config/games'/(catalog.allowed(game)+'.ini')
-    if not source.is_file():source=source.with_name('hsf2j.ini')
-    if os.environ.get('RB_P1_PROFILE'):
-        source=Path(os.environ['RB_P1_PROFILE'])
-    if profile is not None:source=profile
-    if not source.is_file() or source.name.lower() not in {name+'.ini' for name in catalog.GAMES} or source.stat().st_size>1024*1024:return 0
-    pattern=rb'input[ \t]+"P1 (?:Coin|Start|Up|Down|Left|Right|(?:Weak|Medium|Strong) (?:Punch|Kick))"[ \t]+switch[ \t]+0x[0-9a-fA-F]{1,4}'
-    lines=[l.strip() for l in source.read_bytes().splitlines() if re.fullmatch(pattern,l.strip())]
+    source=p1_source(ROOT,game,profile if profile is not None else os.environ.get('RB_P1_PROFILE') or None)
+    lines=p1_lines(source)
     if mode.startswith("pad"):
         idx=int(mode[3:])-1
         if not 0<=idx<8:raise ValueError("pad index")
@@ -87,7 +99,7 @@ class Worker:
     self.rom=rom
     self.game=catalog.allowed(game or os.environ.get('RB_GAME','hsf2j'))
     if catalog.missing(rom,self.game):raise ValueError('rom')
-    ini=(ROOT/'cps-low-latency/fbneo64.ini').read_text().replace('roms/',('../../roms/' if rom==(ROOT/'roms').resolve() else rom.as_posix()+'/'))
+    ini=(ROOT/'cps-low-latency/fbneo64.ini').read_text().replace('roms/','../../roms/')
     ini+=window_settings(ROOT)
     full=False
     if display:
@@ -102,7 +114,7 @@ class Worker:
     if volume is not None and not 0<=volume<=100:raise ValueError('volume')
     os.link(ROOT/'fbneo64.exe',d/'fbneo64.exe')
     (d/'plan.txt').write_text('1\n')
-    env=dict(os.environ,FBNEO_TEST_AUDIO_CHECK='1',RB_GAME=self.game,RB_LAB=key,FBNEO_CPS2_QUIET='1',FBNEO_CPS2_TEST_PLAN=str(d/'plan.txt'),FBNEO_D3D11_SAME_RUN_PRESENT='1',FBNEO_RA_PROFILES='0')
+    env=dict(os.environ,RB_ROM_PATH_W=rom_path(rom),FBNEO_TEST_AUDIO_CHECK='1',RB_GAME=self.game,RB_LAB=key,FBNEO_CPS2_QUIET='1',FBNEO_CPS2_TEST_PLAN=str(d/'plan.txt'),FBNEO_D3D11_SAME_RUN_PRESENT='1',FBNEO_RA_PROFILES='0')
     if not auto:
         for k in ('FBNEO_TEST_AUDIO_CHECK','FBNEO_CPS2_QUIET','FBNEO_CPS2_TEST_PLAN'):env.pop(k,None)
     env.pop("RB_VOLUME",None)

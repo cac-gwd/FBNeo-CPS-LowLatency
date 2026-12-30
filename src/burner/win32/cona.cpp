@@ -583,6 +583,15 @@ int ConfigAppLoad()
 
 	fclose(h);
 
+#ifdef _UNICODE
+	// The launcher supplies the local ROM directory directly as UTF-16.
+	// Avoid decoding UTF-8 with the legacy configuration file locale.
+	WCHAR directory[MAX_PATH] = {};
+	DWORD length = GetEnvironmentVariableW(L"RB_ROM_PATH_W", directory, MAX_PATH);
+	if (length && length < MAX_PATH - 32 && directory[length-1] == L'/') {
+		wcscpy(szAppRomPaths[0], directory);
+	}
+#endif
 	HotkeysApply();
 
 	return 0;

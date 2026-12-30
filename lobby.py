@@ -1,6 +1,8 @@
 """Local dual-client launcher. No Tk root in spawned workers."""
 import os,sys,secrets,threading,queue,time
 import games,experiment
+from preferences import Preferences, VOLUMES, language, flag, index
+from worker import rom_path
 from pathlib import Path
 import json,ipaddress
 from diagnostics import summary
@@ -33,18 +35,20 @@ def main():
     import tkinter as tk
     from tkinter import ttk,filedialog
     root=tk.Tk()
-    game=games.allowed(os.environ.get('RB_GAME','hsf2j'))
-    method='alpha.4'
+    prefs=Preferences(games.ROOT,'local')
+    saved=prefs.settings
+    game=games.allowed(os.environ.get('RB_GAME') or prefs.game)
+    method='alpha.5'
     root.title(f'{method} • CPS Simulation   •   {game}   /   localhost')
     root.columnconfigure(0,weight=1)
     frame=ttk.Frame(root,padding=12)
     frame.grid(sticky='ew')
     for col in (1,3):frame.columnconfigure(col,weight=1)
-    ja=tk.BooleanVar(value=True)
+    ja=tk.BooleanVar(value=not prefs.english)
     role=tk.IntVar(value=int('--2p' in sys.argv))
     dual=tk.BooleanVar(value='--single' not in sys.argv)
     code=tk.StringVar(value=secrets.token_hex(16))
-    rom=tk.StringVar(value=os.environ.get('RB_ROM_DIR',''))
+    rom=tk.StringVar(value=prefs.rom)
     msg=tk.StringVar(value='待機中 / Ready')
     stop=mp.Event()
     updates=mp.Queue()
@@ -86,7 +90,7 @@ def main():
     title.bind('<<ComboboxSelected>>',on_game)
     for i in range(3):
         if '--ra'+str(i) in sys.argv and i<=experiment.CAP[game]:video.pick.current(i+1)
-    ttk.Checkbutton(frame,text='日本語 / EN',variable=ja,command=lambda:refresh()).grid(row=0,column=3)
+    languages=language(frame,ja,lambda:refresh(),inverted=True)
     dualbox=ttk.Checkbutton(frame,variable=dual)
     label(dualbox,'2台分を同時起動','Launch both peers',1,0,2)
     label(ttk.Radiobutton(frame,variable=role,value=0),'自分 1P・ホスト','1P / Host',1,2)
@@ -104,11 +108,11 @@ def main():
     swap=field(5,2,'順序入替候補 (%)','Reorder (%)',[0,1,3,5,10])
     pause=field(6,0,'通信停止 (ms)','Outage (ms)',[0,50,100,150,200,500])
     hold=field(6,2,'音声保留 (F)','Audio hold (F)',[0,1,2,3])
-    volume=field(7,0,'自分の音量 (%)','My volume (%)',[0,2,5,10,15,20,30,50,75,100],3)
+    volume=field(7,0,'自分の音量 (%)','My volume (%)',VOLUMES,prefs.volume)
     stats=field(7,2,'情報表示','Statistics',['OFF','簡易 / Basic','詳細 / Full'],1)
     label(ttk.Label(frame),'ROMフォルダー','ROM folder',8)
     ttk.Entry(frame,textvariable=rom).grid(row=8,column=1,columnspan=2,sticky='ew')
-    ttk.Button(frame,text='…',command=lambda:rom.set(filedialog.askdirectory() or rom.get())).grid(row=8,column=3)
+    ttk.Button(frame,text='…',command=lambda:(rom.set(filedialog.askdirectory() or rom.get()),persist())).grid(row=8,column=3)
     label(ttk.Label(frame),'単独起動のみ','Single launch only',9)
     port=ttk.Entry(frame,width=10);port.insert(0,'38720');port.grid(row=9,column=1)
     label(ttk.Label(frame),'UDPポート／対戦コード ↓','Port / Room code ↓',9,2,2)
@@ -164,15 +168,17 @@ def main():
             elif not both:cfg['view_mode']=view
             elif video.full.get():
                 msg.set('全画面は自分の画面だけ表示を選択 / Use single view with a bot for borderless');return
-            if games.missing_parts(Path(rom.get()),selected):
+            folder=Path(rom.get().strip().strip(chr(34))).resolve()
+            rom_path(folder)
+            if games.missing_parts(folder,selected):
                 msg.set('ROM不足 / Need ROMs: '+' + '.join(games.archives(selected)));return
-            save_rtt(rttpath,ms)
+            persist()
             rtt.set(str(ms))
             os.environ['RB_GAME']=selected
             root.title(f"{method} • {selected}   P{side+1}   localhost   RA {ra}F / {remote.get()}F   RTT {cfg['rtt']} ms")
         except (ValueError,OSError,games.zipfile.BadZipFile):
             msg.set('ROMと設定を確認 / Check ROMs and options');return
-        os.environ['RB_ROM_DIR']=str(Path(rom.get()).resolve())
+        os.environ['RB_ROM_DIR']=str(folder)
         os.environ.pop('RB_P1_PROFILE',None)
         if profile.get():os.environ['RB_P1_PROFILE']=profile.get()
         diag.clear()
@@ -215,15 +221,32 @@ def main():
     def close():
         stop.set()
         if busy:root.after(250,close)
-        else:root.destroy()
+        else:
+            persist()
+            root.destroy()
     go=ttk.Button(frame,command=start)
     label(go,'対戦開始','Start',11,0,2)
     label(ttk.Button(frame,command=disconnect),'切断','Disconnect',11,2,2)
     ttk.Label(frame,textvariable=msg,wraplength=620).grid(row=12,column=0,columnspan=4,pady=8)
-    solo=tk.BooleanVar(value=True)
+    solo=tk.BooleanVar(value=flag(saved,'solo',True))
     label(ttk.Checkbutton(frame,variable=solo),'自分の画面だけ表示（自動の相手は消音・裏で動作）','Show my screen only (muted bot runs in background)',13,0,4)
+    fields=dict(mine=mine,other=other,remote=remote,delay=delay,jitter=jitter,loss=loss,
+                burst=burst,swap=swap,pause=pause,hold=hold,stats=stats)
+    def persist(*args):
+        if busy or not prefs.enabled:return
+        try:
+            prefs.save(rom.get(),int(volume.get()),not ja.get(),game=choices[title.current()],
+                       solo=solo.get(),**{k:v.current() for k,v in fields.items()})
+            try:ms=parse_rtt(rtt.get())
+            except ValueError:return
+            if ms!=load_rtt(rttpath) or not rttpath.exists():save_rtt(rttpath,ms)
+        except (ValueError,OSError):msg.set('設定を保存できません / Could not save settings')
     root.protocol('WM_DELETE_WINDOW',close)
     refresh();pump()
+    for k,v in fields.items():
+        if k=='other' and '--pressure' in sys.argv:continue
+        v.current(index(saved,k,len(v['values']),v.current()))
+    root.bind('<<ComboboxSelected>>',persist,add='+')
     if '--cps3' in sys.argv:
         if "--window" in sys.argv:video.full.set(False)
         if "--borderless" in sys.argv:video.full.set(True)

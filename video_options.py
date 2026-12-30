@@ -76,9 +76,9 @@ class Options:
         change=g!=self.current
         self.current=g
         idx=self.pick.current()
-        self.individual.configure(text='このゲーム専用の表示設定（オフは全ゲーム共通）' if ja else 'Override display for this game (off = shared)')
+        self.individual.configure(text='全画面・ウィンドウ設定とモニタ設定をこのゲームだけに反映する' if ja else 'Set fullscreen/windowed mode and monitor for this game only')
         self.title.configure(text='先行表示' if ja else 'Run-ahead')
-        self.check.configure(text='ボーダーレス' if ja else 'Borderless')
+        self.check.configure(text='ボーダーレス全画面' if ja else 'Borderless fullscreen')
         self.pick.configure(values=[f'推奨設定（{REC[g]}F）' if ja else f'Recommended ({REC[g]}F)']+[f'{d}F' for d in range(CAP[g]+1)])
         if change:
             v=read(g)
